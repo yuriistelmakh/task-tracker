@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../Backend/TaskTracker.Application/TaskTracker.Application.csproj" />
+  <Project Path="../Backend/TaskTracker.Domain/TaskTracker.Domain.csproj" />
+  <Project Path="../Backend/TaskTracker.Infrastructure/TaskTracker.Infrastructure.csproj" />
+  <Project Path="../Backend/TaskTracker.Persistence/TaskTracker.Persistence.csproj" />
+  <Project Path="TaskTracker.Archiver.csproj" />
+</Solution>

@@ -47,7 +47,7 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddAuthentication(defaultScheme: JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -80,6 +80,8 @@ app.UseCors(policy => policy
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseInfrastructureMiddleware();
 
 app.MapControllers();
 app.MapHub<BoardHub>("/hubs/board");

@@ -10,6 +10,9 @@ public interface IBoardsApi
     [Get("/api/boards/my-boards")]
     Task<IApiResponse<PagedResponse<BoardSummaryDto?>>> GetAllAsync(int page, int pageSize);
 
+    [Get("/api/boards/archived")]
+    Task<IApiResponse<PagedResponse<ArchivedBoardDto>>> GetArchivedAsync(int page, int pageSize);
+
     [Post("/api/boards")]
     Task<IApiResponse<int>> CreateAsync([Body] CreateBoardRequest request);
 
@@ -24,4 +27,10 @@ public interface IBoardsApi
 
     [Delete("/api/boards/{id}")]
     public Task<IApiResponse> DeleteAsync(int id);
+
+    [Patch("/api/boards/{id}/archive")]
+    public Task<IApiResponse> ArchiveAsync(int id);
+
+    [Patch("/api/boards/{id}/unarchive")]
+    public Task<IApiResponse> UnarchiveAsync(int id);
 }

@@ -1,0 +1,116 @@
+﻿@page "/archive"
+@using TaskTracker.WebApp.Components.Layout.Headers
+@using TaskTracker.WebApp.Components.Pages.Auth
+
+<AuthGuard>
+    <MudLayout>
+        <Header>
+            <LeftContent>
+                <MudIconButton Icon=@Icons.Material.Filled.ChevronLeft
+                               Size=@Size.Large
+                               Color=@Color.Inherit
+                               Edge=@Edge.Start
+                               Class="pa-1 mr-1"
+                               Href="/" />
+            </LeftContent>
+        </Header>
+
+        <MudMainContent>
+            <MudContainer Class="my-8">
+                <MudStack Spacing=2>
+                    @if (_isLoading)
+                    {
+                        @for (int i = 0; i < 2; i++)
+                        {
+                            <MudSkeleton Height="150px"
+                                         SkeletonType=@SkeletonType.Rectangle
+                                         Style="border-radius: 10px" />
+                        }
+                    }
+                    else
+                    {
+                        @if (_boards.Count == 0)
+                        {
+                            <MudStack AlignItems=@AlignItems.Center>
+                                <MudIcon Icon=@Icons.Material.Filled.Archive
+                                         Style="background-color: var(--mud-palette-secondary); height: 75px; width: 75px; border-radius: 100%"
+                                         Size=@Size.Large
+                                         Class="pa-2"
+                                         Color=@Color.Primary />
+
+                                <MudText Typo=@Typo.h4>
+                                    <b>No Archived Boards</b>
+                                </MudText>
+
+                                <MudText Typo=@Typo.h5
+                                         Align=@Align.Center>
+                                    Your archived boards will appear here
+                                </MudText>
+                            </MudStack>
+                        }
+                        else
+                        {
+                            <MudStack Row=true
+                                      AlignItems=@AlignItems.Center
+                                      Justify=@Justify.SpaceBetween>
+                                <MudText Typo=@Typo.h5>
+                                    Archived boards
+                                </MudText>
+
+                                <MudText Typo=@Typo.body2
+                                         Color=@Color.Secondary>
+                                    @_totalBoardsCount archived board@(_boards.Count == 1 ? "" : "s")
+                                </MudText>
+                            </MudStack>
+
+                            <MudStack>
+                                @foreach (var board in _boards)
+                                {
+                                    <div>
+                                        <MudPaper Elevation=4
+                                                  Class="board-card"
+                                                  Style=@($"background-color:{board.BackgroundColor}; color: white;")>
+                                            <MudStack>
+                                                <MudStack Row=true
+                                                          AlignItems=@AlignItems.Center
+                                                          Justify=@Justify.SpaceBetween>
+                                                    <MudStack Row=true
+                                                              Spacing=2
+                                                              AlignItems=@AlignItems.Center>
+                                                        <MudIcon Icon=@Icons.Material.Filled.Archive
+                                                                 Size=@Size.Small
+                                                                 Style="opacity: 0.6;" />
+                                                        <MudText Typo=@Typo.h6>
+                                                            @board.Title
+                                                        </MudText>
+                                                    </MudStack>
+
+                                                    <MudIconButton Icon=@Icons.Material.Filled.Unarchive
+                                                                   Size=@Size.Large
+                                                                   Color=@Color.Inherit
+                                                                   OnClick=@(() => OnUnarchiveClicked(board.Id))
+                                                                   Title="Restore board" />
+                                                </MudStack>
+                                            </MudStack>
+                                        </MudPaper>
+                                    </div>
+                                }
+                            </MudStack>
+
+                            @if (_boardsPagesCount > 1)
+                            {
+                                <MudContainer Class="bg-opacity-10 d-flex justify-end">
+                                    <MudPagination Count=@_boardsPagesCount
+                                                   Selected=@_selectedBoardsPage
+                                                   SelectedChanged=@OnPageChanged>
+
+                                    </MudPagination>
+                                </MudContainer>
+                            }
+                        }
+                    }
+                </MudStack>
+            </MudContainer>
+        </MudMainContent>
+    </MudLayout>
+</AuthGuard>

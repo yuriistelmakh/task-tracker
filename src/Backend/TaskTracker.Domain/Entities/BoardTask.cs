@@ -6,7 +6,7 @@ using TaskTracker.Domain.Enums;
 
 namespace TaskTracker.Domain.Entities;
 
-[Table("Tasks")] 
+[Table("Tasks")]
 public class BoardTask
 {
     [Key]
@@ -35,4 +35,6 @@ public class BoardTask
     public int? UpdatedBy { get; set; }
 
     public List<Attachment> Attachments { get; set; } = [];
+
+    public List<Comment> Comments { get; set; } = [];
 }

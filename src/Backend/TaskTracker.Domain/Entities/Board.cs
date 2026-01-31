@@ -18,6 +18,8 @@ public class Board
 
     public bool IsArchived { get; set; }
 
+    public ArchivationStatus ArchivationStatus { get; set; } = ArchivationStatus.None;
+
     public required string BackgroundColor { get; set; }
 
     public BoardVisibility Visibility { get; set; } = BoardVisibility.Private;
@@ -28,12 +30,16 @@ public class Board
     public DateTime? UpdatedAt { get; set; }
     public int? UpdatedBy { get; set; }
 
-    public User Creator { get; set; } 
+    public User Creator { get; set; }
 
     public User? Modifier { get; set; }
 
     public List<BoardColumn> Columns { get; set; } = [];
 
     public List<User> Members { get; set; } = [];
+
+    public List<BoardMember> BoardMembers { get; set; } = [];
+
+    public List<Invitation> Invitations { get; set; } = [];
 }
 

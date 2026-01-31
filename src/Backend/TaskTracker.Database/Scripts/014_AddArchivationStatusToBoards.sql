@@ -1,0 +1,2 @@
+﻿ALTER TABLE Boards
+ADD ArchivationStatus TINYINT NOT NULL DEFAULT 0;

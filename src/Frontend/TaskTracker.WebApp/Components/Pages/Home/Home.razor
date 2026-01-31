@@ -4,7 +4,14 @@
 
 <AuthGuard>
     <MudLayout>
-        <Header />
+        <Header>
+            <RightContent>
+                <MudIconButton Icon=@Icons.Material.Filled.Archive
+                               Size=@Size.Large
+                               Color=@Color.Inherit
+                               @onclick=@OnArchiveClicked />
+            </RightContent>
+        </Header>
 
         <MudMainContent>
             <MudContainer Class="my-8">

@@ -28,7 +28,7 @@ public partial class Home
     public IDialogService DialogService { private get; set; } = default!;
 
     [Inject]
-    public BoardStateService BoardStateService{ private get; set; } = default!;
+    public BoardStateService BoardStateService { private get; set; } = default!;
 
     private List<BoardModel> _boards = [];
 
@@ -97,5 +97,10 @@ public partial class Home
     private void OnBoardClicked(int boardId)
     {
         Nav.NavigateTo($"/boards/{boardId}");
+    }
+
+    private void OnArchiveClicked()
+    {
+        Nav.NavigateTo($"/archive");
     }
 }

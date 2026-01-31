@@ -31,4 +31,12 @@ public static class BoardMapping
             MembersCount = board.Members.Count,
             TasksCount = board.Columns.Sum(c => c.Tasks.Count)
         };
+
+    public static ArchivedBoardDto ToArchivedBoardDto(this Board board) =>
+        new()
+        {
+            Id = board.Id,
+            Title = board.Title,
+            BackgroundColor = board.BackgroundColor
+        };
 }

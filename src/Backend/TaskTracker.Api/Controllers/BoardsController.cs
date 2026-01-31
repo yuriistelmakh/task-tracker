@@ -4,11 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using TaskTracker.Application.Features.Boards.Commands.ArchiveBoard;
 using TaskTracker.Application.Features.Boards.Commands.CreateBoard;
 using TaskTracker.Application.Features.Boards.Commands.DeleteBoard;
 using TaskTracker.Application.Features.Boards.Commands.ReorderBoardColumns;
+using TaskTracker.Application.Features.Boards.Commands.ScheduleBoardArchivation;
+using TaskTracker.Application.Features.Boards.Commands.UnarchiveBoard;
 using TaskTracker.Application.Features.Boards.Commands.UpdateBoard;
 using TaskTracker.Application.Features.Boards.Queries.GetAllBoards;
+using TaskTracker.Application.Features.Boards.Queries.GetArchivedBoards;
 using TaskTracker.Application.Features.Boards.Queries.GetBoardById;
 using TaskTracker.Domain.DTOs.Boards;
 
@@ -38,8 +42,8 @@ public class BoardsController : ControllerBase
 
         int id = int.Parse(userIdString);
 
-        var query = new GetAllBoardsQuery 
-        { 
+        var query = new GetAllBoardsQuery
+        {
             UserId = id,
             Page = page,
             PageSize = pageSize
@@ -47,7 +51,7 @@ public class BoardsController : ControllerBase
 
         var result = await _mediator.Send(query);
 
-        return result is null 
+        return result is null
             ? NotFound()
             : Ok(result);
     }
@@ -58,7 +62,7 @@ public class BoardsController : ControllerBase
         var query = new GetBoardByIdQuery(id);
         var result = await _mediator.Send(query);
 
-        return result is null 
+        return result is null
             ? NotFound()
             : Ok(result);
     }
@@ -127,6 +131,66 @@ public class BoardsController : ControllerBase
 
         return isSuccess
             ? NoContent()
+            : NotFound();
+    }
+
+    [HttpPatch("{id}/archive")]
+    public async Task<IActionResult> ArchiveAsync(int id)
+    {
+        var command = new ArchiveBoardCommand
+        {
+            Id = id,
+        };
+
+        var result = await _mediator.Send(command);
+
+        //await _mediator.Send(new ScheduleBoardArchivationCommand());
+
+        return result.IsSuccess
+            ? NoContent()
+            : NotFound();
+    }
+
+    [HttpPatch("{id}/unarchive")]
+    public async Task<IActionResult> UnarchiveAsync(int id)
+    {
+        var command = new UnarchiveBoardCommand
+        {
+            Id = id,
+        };
+
+        var result = await _mediator.Send(command);
+
+        return result.IsSuccess
+            ? NoContent()
+            : NotFound();
+    }
+
+    [HttpGet("archived")]
+    public async Task<IActionResult> GetArchivedBoardsAsync(
+        [FromQuery] int page,
+        [FromQuery] int pageSize)
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userIdString))
+        {
+            return Unauthorized("Id was not found in the token");
+        }
+
+        int id = int.Parse(userIdString);
+
+        var query = new GetArchivedBoardsQuery
+        {
+            UserId = id,
+            Page = page,
+            PageSize = pageSize
+        };
+
+        var result = await _mediator.Send(query);
+
+        return result.IsSuccess
+            ? Ok(result.Value)
             : NotFound();
     }
 }

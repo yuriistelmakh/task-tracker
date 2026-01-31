@@ -196,6 +196,38 @@ public partial class BoardSettingsDialog
         Nav.NavigateTo("/");
     }
 
+    private async Task OnArchiveBoardClicked()
+    {
+        var parameters = new DialogParameters<CustomDialog>
+        {
+            { x => x.Title, "Warning" },
+            { x => x.Description, @"Are you sure you want to archive this board? Other users 
+                won't be able to interract with this board anymore but you can restore it any time."},
+            { x => x.MainButtonText, "Archive" },
+            { x => x.MainButtonColor, Color.Error },
+            { x => x.MainButtonVariant, Variant.Filled }
+        };
+
+        var dialog = await DialogService.ShowAsync<CustomDialog>(string.Empty, parameters);
+
+        var dialogResult = await dialog.Result;
+
+        if (dialogResult.Data is null || !(bool)dialogResult.Data)
+        {
+            return;
+        }
+
+        var result = await BoardsService.ArchiveAsync(BoardId);
+
+        if (!result.IsSuccess)
+        {
+            Snackbar.Add($"Error archiving board: {result.ErrorMessage}", Severity.Error);
+            return;
+        }
+
+        Nav.NavigateTo("/");
+    }
+
     //========================= APPEARANCE SETTINGS ==============================
 
     private void OnColorClicked(string newColor)
@@ -432,10 +464,10 @@ public partial class BoardSettingsDialog
         {
             Nav.NavigateTo("/");
         }
-        
+
         _currentMembersPage = 1;
         await FetchMembers();
-        
+
 
         switch (member.Role)
         {

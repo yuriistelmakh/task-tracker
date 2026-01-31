@@ -26,6 +26,15 @@ public class BoardsService : IBoardsService
             : Result<PagedResponse<BoardSummaryDto>>.Failure(result.Error.Content!);
     }
 
+    public async Task<Result<PagedResponse<ArchivedBoardDto>>> GetArchivedAsync(int page, int pageSize)
+    {
+        var result = await _boardsApi.GetArchivedAsync(page, pageSize);
+
+        return result.IsSuccessful
+            ? Result<PagedResponse<ArchivedBoardDto>>.Success(result.Content!)
+            : Result<PagedResponse<ArchivedBoardDto>>.Failure(result.Error.Content!);
+    }
+
     public async Task<Result<int>> CreateAsync(CreateBoardRequest request)
     {
         var userId = await _userService.GetUserId();
@@ -94,7 +103,7 @@ public class BoardsService : IBoardsService
 
     public async Task<Result> ReorderColumnsAsync(int id, ReorderBoardColumnsRequest request)
     {
-        var result = await _boardsApi.ReorderColumnsAsync(id, request); 
+        var result = await _boardsApi.ReorderColumnsAsync(id, request);
 
         return result.IsSuccessful
             ? Result.Success()
@@ -104,6 +113,24 @@ public class BoardsService : IBoardsService
     public async Task<Result> DeleteAsync(int id)
     {
         var result = await _boardsApi.DeleteAsync(id);
+
+        return result.IsSuccessful
+            ? Result.Success()
+            : Result.Failure(result.Error.Message);
+    }
+
+    public async Task<Result> ArchiveAsync(int id)
+    {
+        var result = await _boardsApi.ArchiveAsync(id);
+
+        return result.IsSuccessful
+            ? Result.Success()
+            : Result.Failure(result.Error.Message);
+    }
+
+    public async Task<Result> UnarchiveAsync(int id)
+    {
+        var result = await _boardsApi.UnarchiveAsync(id);
 
         return result.IsSuccessful
             ? Result.Success()
