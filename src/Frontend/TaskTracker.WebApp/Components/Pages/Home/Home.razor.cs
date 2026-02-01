@@ -40,6 +40,8 @@ public partial class Home
 
     private bool _isLoading = false;
 
+    private bool _isAiChatOpen = false;
+
     protected override async Task OnInitializedAsync()
     {
         await FetchBoards();
@@ -102,5 +104,15 @@ public partial class Home
     private void OnArchiveClicked()
     {
         Nav.NavigateTo($"/archive");
+    }
+
+    private void OnAiChatClicked()
+    {
+        _isAiChatOpen = true;
+    }
+
+    private void OnAiChatClose()
+    {
+        _isAiChatOpen = false;
     }
 }

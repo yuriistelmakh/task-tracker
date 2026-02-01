@@ -27,4 +27,3 @@ window.downloadFile = async function (url, fileName) {
         console.error('Download failed:', error);
     }
 };
-

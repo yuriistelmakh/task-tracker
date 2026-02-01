@@ -3,11 +3,14 @@ using Hangfire;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.KernelMemory;
 using System;
+using TaskTracker.Application.Interfaces.AIChat;
 using TaskTracker.Application.Interfaces.Auth;
 using TaskTracker.Application.Interfaces.BlobStorage;
 using TaskTracker.Application.Interfaces.ServiceBus;
 using TaskTracker.Application.Interfaces.SignalR;
+using TaskTracker.Infrastructure.AIChat;
 using TaskTracker.Infrastructure.Archivation;
 using TaskTracker.Infrastructure.Auth;
 using TaskTracker.Infrastructure.BlobStorage;
@@ -34,6 +37,45 @@ public static class DependencyInjection
 
         services.AddHangfireServer();
 
+        var kmConfig = configuration.GetSection("KernelMemory");
+
+        var memory = new KernelMemoryBuilder(services)
+            .WithAzureOpenAITextGeneration(new AzureOpenAIConfig
+            {
+                Endpoint = kmConfig["Service:Endpoint"],
+                APIKey = kmConfig["Service:APIKey"],
+                Deployment = kmConfig["Service:Deployment"],
+                Auth = AzureOpenAIConfig.AuthTypes.APIKey,
+                MaxTokenTotal = 16384
+            })
+            .WithAzureOpenAITextEmbeddingGeneration(new AzureOpenAIConfig
+            {
+                Endpoint = kmConfig["Embedding:Endpoint"],
+                APIKey = kmConfig["Embedding:APIKey"],
+                Deployment = kmConfig["Embedding:Deployment"],
+                Auth = AzureOpenAIConfig.AuthTypes.APIKey
+            })
+            .WithAzureAISearchMemoryDb(new AzureAISearchConfig
+            {
+                Endpoint = kmConfig["MemoryDb:Endpoint"],
+                APIKey = kmConfig["MemoryDb:APIKey"],
+                Auth = AzureAISearchConfig.AuthTypes.APIKey
+            })
+            .WithAzureBlobsDocumentStorage(new AzureBlobsConfig
+            {
+                Auth = AzureBlobsConfig.AuthTypes.ConnectionString,
+                ConnectionString = configuration["ConnectionStrings:AzureStorage"],
+                Container = "ai-memories"
+            })
+            .WithSearchClientConfig(new SearchClientConfig
+            {
+                MaxMatchesCount = 10,
+                AnswerTokens = 1000
+            })
+            .Build<MemoryServerless>();
+
+        services.AddSingleton<IKernelMemory>(memory);
+        services.AddScoped<IAiFaqService, AiFaqService>();
         return services;
     }
 

@@ -1,11 +1,18 @@
 ﻿@page "/"
 @using TaskTracker.WebApp.Components.Layout.Headers
 @using TaskTracker.WebApp.Components.Pages.Auth
+@using TaskTracker.WebApp.Components.Shared
 
 <AuthGuard>
     <MudLayout>
         <Header>
             <RightContent>
+                <MudIconButton Icon=@Icons.Material.Filled.SmartToy
+                               Size=@Size.Large
+                               Color=@Color.Inherit
+                               @onclick=@OnAiChatClicked
+                               Title="AI Assistant" />
+
                 <MudIconButton Icon=@Icons.Material.Filled.Archive
                                Size=@Size.Large
                                Color=@Color.Inherit
@@ -143,4 +150,7 @@
         </MudMainContent>
 
     </MudLayout>
+
+    <AiChatSidebar IsOpen=@_isAiChatOpen
+                   OnClose=@OnAiChatClose />
 </AuthGuard>

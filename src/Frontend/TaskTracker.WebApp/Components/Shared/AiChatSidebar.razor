@@ -1,0 +1,72 @@
+@if (IsOpen)
+{
+    <div class="sidebar-overlay" @onclick="@Close"></div>
+    <div class="sidebar @(IsOpen ? "open" : "")" style="display: flex; flex-direction: column; height: 100vh;">
+        <MudStack Row=true
+                  AlignItems=@AlignItems.Center
+                  Justify=@Justify.SpaceBetween
+                  Class="pa-4 pb-3">
+            <MudText Typo=@Typo.h6>
+                <b>AI Assistant</b>
+            </MudText>
+
+            <MudIconButton Icon=@Icons.Material.Filled.Close
+                           Size=@Size.Small
+                           OnClick=@Close />
+        </MudStack>
+
+        <div @ref="_messagesContainer" class="overflow-y-auto flex-grow-1 pa-4 d-flex flex-column">
+            @foreach (var message in Messages)
+            {
+                <div class="d-flex mb-2" style=@($"justify-content: {(message.IsUserMessage ? "flex-end" : "flex-start")}")>
+                    <MudPaper Class="pa-3"
+                              Elevation=1
+                              Style=@($"max-width: 70%; min-width: 40%; color: white; background-color: {(message.IsUserMessage ? "var(--mud-palette-primary)" : "var(--mud-palette-secondary)")};")>
+                        <MudText>@message.Content</MudText>
+                        <MudText Typo=@Typo.caption
+                                 Class="d-flex justify-end"
+                                 Style="opacity: 0.8">
+                            @message.CreatedAt.ToString("HH:mm")
+                        </MudText>
+                    </MudPaper>
+                </div>
+            }
+
+            @if (_isLoading)
+            {
+                <div class="d-flex mb-2" style="justify-content: flex-start">
+                    <MudPaper Class="pa-3"
+                              Elevation=1
+                              Style="max-width: 70%; min-width: 40%; color: white; background-color: var(--mud-palette-secondary);">
+                        <MudStack Row=true 
+                                            Spacing=1
+                                  AlignItems=@AlignItems.Center>
+                            <MudProgressCircular Size=@Size.Small
+                                                 Indeterminate=true
+                                                 Color=@Color.Primary />
+                            <MudText Typo=@Typo.body2>AI is typing...</MudText>
+                        </MudStack>
+                    </MudPaper>
+                </div>
+            }
+
+            <div @ref="_scrollAnchor"></div>
+        </div>
+
+        <div class="pa-4 pt-3">
+            <form @onsubmit="SendMessage" @onsubmit:preventDefault>
+                <MudTextField @bind-Value=@_newMessage
+                              @ref="_textFieldRef"
+                              Placeholder="Type your message..."
+                              FullWidth=true
+                              Variant=@Variant.Outlined
+                              Lines=1
+                              AutoGrow=false
+                              Adornment=@Adornment.End
+                              AdornmentIcon=@Icons.Material.Filled.Send
+                              OnAdornmentClick=@SendMessage
+                              Disabled=@_isLoading />
+            </form>
+        </div>
+    </div>
+}
