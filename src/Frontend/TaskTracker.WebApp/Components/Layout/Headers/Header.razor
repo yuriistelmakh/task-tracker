@@ -1,4 +1,6 @@
 ﻿@using TaskTracker.Domain.Enums
+@using TaskTracker.WebApp.Components.Shared
+
 <MudAppBar Elevation=4
            Color=@Color.Primary>
     @LeftContent
@@ -16,7 +18,14 @@
 
     <MudStack Row=true
               Spacing=0>
-        
+
+        <MudIconButton Icon=@Icons.Material.Filled.SmartToy
+                       Color=@Color.Inherit
+                       Size=@Size.Large
+                       OnClick=@OnAiChatClicked
+                       Title="AI Assistant"
+                       Class="pa-2 mr-2"/>
+
         <MudBadge Content=@_notifications.Count
                   Color=@Color.Error
                   Overlap=true
@@ -136,6 +145,9 @@
                         DarkBackground=false
                         AutoClose=true
                         OnClick=@(() => _isProfileOpen = false) />
-        }
-    </MudStack>
-</MudAppBar>
+                }
+            </MudStack>
+        </MudAppBar>
+
+        <AiChatSidebar IsOpen=@_isAiChatOpen
+                       OnClose=@OnAiChatClose />

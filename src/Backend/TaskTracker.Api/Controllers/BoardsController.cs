@@ -144,7 +144,7 @@ public class BoardsController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        //await _mediator.Send(new ScheduleBoardArchivationCommand());
+        await _mediator.Send(new ScheduleBoardArchivationCommand());
 
         return result.IsSuccess
             ? NoContent()

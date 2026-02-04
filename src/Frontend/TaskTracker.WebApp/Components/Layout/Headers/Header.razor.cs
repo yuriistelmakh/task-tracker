@@ -59,6 +59,8 @@ public partial class Header
 
     private bool _isProfileOpen = false;
 
+    private bool _isAiChatOpen = false;
+
     protected override async Task OnInitializedAsync()
     {
         HeaderStateService.OnUserUpdated += HandleUserUpdated;
@@ -178,14 +180,24 @@ public partial class Header
         }
     }
 
-    private async Task OnLogoutClicked()
-    {
-        Nav.NavigateTo("/login");
-        await AuthService.LogoutAsync();
-    }
+        private async Task OnLogoutClicked()
+        {
+            Nav.NavigateTo("/login");
+            await AuthService.LogoutAsync();
+        }
 
-    private async void HandleUserUpdated()
-    {
-        await OnInitializedAsync();
+        private void OnAiChatClicked()
+        {
+            _isAiChatOpen = true;
+        }
+
+        private void OnAiChatClose()
+        {
+            _isAiChatOpen = false;
+        }
+
+        private async void HandleUserUpdated()
+        {
+            await OnInitializedAsync();
+        }
     }
-}

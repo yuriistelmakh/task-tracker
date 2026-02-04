@@ -7,16 +7,11 @@
     <MudLayout>
         <Header>
             <RightContent>
-                <MudIconButton Icon=@Icons.Material.Filled.SmartToy
-                               Size=@Size.Large
-                               Color=@Color.Inherit
-                               @onclick=@OnAiChatClicked
-                               Title="AI Assistant" />
-
                 <MudIconButton Icon=@Icons.Material.Filled.Archive
                                Size=@Size.Large
                                Color=@Color.Inherit
-                               @onclick=@OnArchiveClicked />
+                               @onclick=@OnArchiveClicked
+                               Title="Archived Boards" />
             </RightContent>
         </Header>
 
@@ -147,10 +142,7 @@
                 </MudStack>
 
             </MudContainer>
-        </MudMainContent>
+                </MudMainContent>
 
-    </MudLayout>
-
-    <AiChatSidebar IsOpen=@_isAiChatOpen
-                   OnClose=@OnAiChatClose />
-</AuthGuard>
+            </MudLayout>
+        </AuthGuard>
