@@ -180,24 +180,24 @@ public partial class Header
         }
     }
 
-        private async Task OnLogoutClicked()
-        {
-            Nav.NavigateTo("/login");
-            await AuthService.LogoutAsync();
-        }
-
-        private void OnAiChatClicked()
-        {
-            _isAiChatOpen = true;
-        }
-
-        private void OnAiChatClose()
-        {
-            _isAiChatOpen = false;
-        }
-
-        private async void HandleUserUpdated()
-        {
-            await OnInitializedAsync();
-        }
+    private async Task OnLogoutClicked()
+    {
+        Nav.NavigateTo("/login");
+        await AuthService.LogoutAsync();
     }
+
+    private void OnAiChatClicked()
+    {
+        _isAiChatOpen = true;
+    }
+
+    private void OnAiChatClose()
+    {
+        _isAiChatOpen = false;
+    }
+
+    private async void HandleUserUpdated()
+    {
+        await OnInitializedAsync();
+    }
+}

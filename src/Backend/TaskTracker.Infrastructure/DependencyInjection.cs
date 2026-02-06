@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.KernelMemory;
+using StackExchange.Redis;
 using System;
 using TaskTracker.Application.Interfaces.AIChat;
 using TaskTracker.Application.Interfaces.Auth;
 using TaskTracker.Application.Interfaces.BlobStorage;
+using TaskTracker.Application.Interfaces.Redis;
 using TaskTracker.Application.Interfaces.ServiceBus;
 using TaskTracker.Application.Interfaces.SignalR;
 using TaskTracker.Infrastructure.AIChat;
@@ -15,6 +17,7 @@ using TaskTracker.Infrastructure.Archivation;
 using TaskTracker.Infrastructure.Auth;
 using TaskTracker.Infrastructure.BlobStorage;
 using TaskTracker.Infrastructure.Realtime;
+using TaskTracker.Infrastructure.Redis;
 
 namespace TaskTracker.Infrastructure;
 
@@ -76,6 +79,10 @@ public static class DependencyInjection
 
         services.AddSingleton<IKernelMemory>(memory);
         services.AddScoped<IAiFaqService, AiFaqService>();
+
+        services.AddSingleton<IConnectionMultiplexer>(sp => ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis")!));
+        services.AddScoped<ICacheService, RedisCacheService>();
+
         return services;
     }
 

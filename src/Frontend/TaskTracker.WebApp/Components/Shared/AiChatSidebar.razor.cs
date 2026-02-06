@@ -21,6 +21,12 @@ public partial class AiChatSidebar : IAsyncDisposable
     public IAiChatService AiChatService { get; private set; } = default!;
 
     [Inject]
+    public ICurrentUserService CurrentUserService { get; private set; } = default!;
+
+    [Inject]
+    public ISnackbar Snackbar { get; private set; } = default!;
+
+    [Inject]
     public IJSRuntime JS { get; set; } = default!;
 
     private List<AiChatMessageModel> Messages { get; set; } = [];
@@ -29,16 +35,72 @@ public partial class AiChatSidebar : IAsyncDisposable
     private ElementReference _messagesContainer;
     private ElementReference _scrollAnchor;
     private MudTextField<string> _textFieldRef = default!;
+
     private bool _isLoading = false;
+    private bool _historyLoaded = false;
+
+    private int _currentUserId;
 
     private async Task Close()
     {
         await OnClose.InvokeAsync();
     }
 
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = await CurrentUserService.GetUserId();
+
+        if (!userId.HasValue)
+        {
+            Snackbar.Add("User unauthenticated", Severity.Error);
+            return;
+        }
+
+        _currentUserId = userId.Value;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_historyLoaded && _currentUserId > 0 && !Messages.Any())
+        {
+            await LoadMessageHistory();
+        }
+    }
+
+    private async Task LoadMessageHistory()
+    {
+        var result = await AiChatService.GetHistoryAsync(_currentUserId);
+
+        if (result.IsSuccess)
+        {
+            Messages = result.Value
+                .Select(dto => new AiChatMessageModel
+                {
+                    Content = dto.Content,
+                    CreatedAt = dto.CreatedAt,
+                    IsUserMessage = dto.IsUserMessage
+                })
+                .ToList();
+
+            if (Messages.Any())
+            {
+                _historyLoaded = true;
+            }
+        }
+        else
+        {
+            Snackbar.Add("Failed to load chat history", Severity.Warning);
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender && Messages.Any())
+        if (_historyLoaded && Messages.Any())
+        {
+            await ScrollToBottom();
+            _historyLoaded = false;
+        }
+        else if (!firstRender && Messages.Any())
         {
             await ScrollToBottom();
         }
@@ -67,7 +129,7 @@ public partial class AiChatSidebar : IAsyncDisposable
 
         await ScrollToBottom();
 
-        var result = await AiChatService.AskAsync(messageText);
+        var result = await AiChatService.AskAsync(_currentUserId, messageText);
         _isLoading = false;
 
         if (result.IsSuccess)
@@ -95,7 +157,14 @@ public partial class AiChatSidebar : IAsyncDisposable
 
     private async Task ScrollToBottom()
     {
-        await JS.InvokeVoidAsync("scrollToElement", _scrollAnchor);
+        try
+        {
+            await JS.InvokeVoidAsync("scrollToElement", _scrollAnchor);
+        }
+        catch (JSException)
+        {
+            // Element not yet rendered, ignore
+        }
     }
 
     public async ValueTask DisposeAsync()

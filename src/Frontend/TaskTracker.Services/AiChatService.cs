@@ -14,10 +14,11 @@ public class AiChatService : IAiChatService
         _aiChatApi = aiChatApi;
     }
 
-    public async Task<Result<AiChatMessageDto>> AskAsync(string question)
+    public async Task<Result<AiChatMessageDto>> AskAsync(int userId, string question)
     {
         var dto = new AiChatMessageDto
         {
+            UserId = userId,
             Content = question,
             CreatedAt = DateTime.UtcNow,
             IsUserMessage = true
@@ -28,5 +29,14 @@ public class AiChatService : IAiChatService
         return result.IsSuccessful
             ? Result<AiChatMessageDto>.Success(result.Content)
             : Result<AiChatMessageDto>.Failure(result.Error.Content!);
+    }
+
+    public async Task<Result<IEnumerable<AiChatMessageDto>>> GetHistoryAsync(int userId)
+    {
+        var result = await _aiChatApi.GetHistoryAsync(userId);
+
+        return result.IsSuccessful
+            ? Result<IEnumerable<AiChatMessageDto>>.Success(result.Content)
+            : Result<IEnumerable<AiChatMessageDto>>.Failure(result.Error.Content!);
     }
 }

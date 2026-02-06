@@ -18,7 +18,7 @@ public class AskQuestionCommandHandler : IRequestHandler<AskQuestionCommand, Res
 
     public async Task<Result<AiChatMessageDto>> Handle(AskQuestionCommand request, CancellationToken cancellationToken)
     {
-        var answer = await _aiService.AskAsync(request.Question);
+        var answer = await _aiService.AskAsync(request.UserId, request.Question);
 
         var answerDto = new AiChatMessageDto
         {
