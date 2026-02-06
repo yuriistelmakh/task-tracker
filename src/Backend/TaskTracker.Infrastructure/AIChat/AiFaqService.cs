@@ -49,7 +49,7 @@ public class AiFaqService : IAiFaqService
                 IsUserMessage = false
             });
 
-            await _cacheService.SetAsync(key, history, TimeSpan.FromMinutes(5));
+            await _cacheService.SetAsync(key, history, TimeSpan.FromHours(2));
 
             return "I apologize, I can not help you with this request. Try asking something regarding TaskTracker.";
         }
@@ -61,7 +61,7 @@ public class AiFaqService : IAiFaqService
             IsUserMessage = false
         });
 
-        await _cacheService.SetAsync(key, history, TimeSpan.FromMinutes(5));
+        await _cacheService.SetAsync(key, history, TimeSpan.FromHours(2));
 
         return answer.Result;
     }
