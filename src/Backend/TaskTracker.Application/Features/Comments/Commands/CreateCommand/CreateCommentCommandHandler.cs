@@ -20,7 +20,7 @@ public class CreateCommentCommandHandler : IRequestHandler<CreateCommentCommand,
 
     public async Task<Result<CommentDto>> Handle(CreateCommentCommand request, CancellationToken cancellationToken)
     {
-        var uow = _unitOfWorkFactory.Create();
+        using var uow = _unitOfWorkFactory.Create();
 
         var comment = new Comment
         {

@@ -12,6 +12,7 @@ using TaskTracker.Api.Extensions;
 using TaskTracker.Application;
 using TaskTracker.Infrastructure;
 using TaskTracker.Infrastructure.Realtime;
+using TaskTracker.Infrastructure.WebRtc;
 using TaskTracker.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,11 +32,9 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-
 builder.Services.AddLogging();
 builder.Services.AddSignalR(hubOptions =>
 {
-    hubOptions.ClientTimeoutInterval = TimeSpan.FromSeconds(15);
     hubOptions.KeepAliveInterval = TimeSpan.FromSeconds(15);
 });
 
@@ -72,7 +71,8 @@ var app = builder.Build();
 app.MigrateDatabase();
 
 app.UseCors(policy => policy
-    .WithOrigins("https://localhost:7289")
+    .SetIsOriginAllowed(origin => true)
+    //.WithOrigins("https://localhost:7289")
     .AllowAnyMethod()
     .AllowAnyHeader()
     .AllowCredentials());
@@ -85,6 +85,7 @@ app.UseInfrastructureMiddleware();
 
 app.MapControllers();
 app.MapHub<BoardHub>("/hubs/board");
+app.MapHub<VideoChatHub>("/hubs/videochat");
 
 if (app.Environment.IsDevelopment())
 {

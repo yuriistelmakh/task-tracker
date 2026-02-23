@@ -12,12 +12,14 @@ using TaskTracker.Application.Interfaces.BlobStorage;
 using TaskTracker.Application.Interfaces.Redis;
 using TaskTracker.Application.Interfaces.ServiceBus;
 using TaskTracker.Application.Interfaces.SignalR;
+using TaskTracker.Application.Interfaces.VideoCall;
 using TaskTracker.Infrastructure.AIChat;
 using TaskTracker.Infrastructure.Archivation;
 using TaskTracker.Infrastructure.Auth;
 using TaskTracker.Infrastructure.BlobStorage;
 using TaskTracker.Infrastructure.Realtime;
 using TaskTracker.Infrastructure.Redis;
+using TaskTracker.Infrastructure.WebRtc;
 
 namespace TaskTracker.Infrastructure;
 
@@ -31,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<IOnlineBoardUsers, OnlineBoardUsers>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<IServiceBusSender, ServiceBusSender>();
+        services.AddSingleton<IVideoChatService, VideoChatService>();
 
         services.AddHangfire(config => config
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)

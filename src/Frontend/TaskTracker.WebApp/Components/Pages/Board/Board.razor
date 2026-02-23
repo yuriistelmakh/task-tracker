@@ -164,6 +164,28 @@
                 }
             }
 
+            <div style="position: relative; display: inline-flex; align-items: center; justify-content: center; margin: 0 8px;">
+                @if (_hasActiveCall)
+                {
+                    <span class="ripple-effect"></span>
+                    <span class="ripple-effect ripple-delay-1"></span>
+                    <span class="ripple-effect ripple-delay-2"></span>
+                }
+                <MudTooltip Text=@(_hasActiveCall ? $"Join active call ({_activeCallParticipantsCount} participant{(_activeCallParticipantsCount != 1 ? "s" : "")})" : "Start video call")
+                            Placement=@Placement.Bottom>
+                    <MudBadge Content=@(_hasActiveCall ? _activeCallParticipantsCount.ToString() : null)
+                              Visible=@_hasActiveCall
+                              Color=@Color.Secondary
+                              Overlap=true
+                              BadgeClass="video-call-badge">
+                        <MudIconButton Icon=@Icons.Material.Filled.VideoCall
+                                       Size=@Size.Large
+                                       Color=@(_hasActiveCall ? Color.Secondary : Color.Inherit)
+                                       OnClick=@VideoCallClicked/>
+                    </MudBadge>
+                </MudTooltip>
+            </div>
+
         </RightContent>
     </Header>
 

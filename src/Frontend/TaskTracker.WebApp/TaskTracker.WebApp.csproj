@@ -9,12 +9,16 @@
 
   <ItemGroup>
     <Compile Remove="AuthController\**" />
+    <Compile Remove="Components\Pages\NewFolder\**" />
     <Compile Remove="wwwroot\pages\**" />
     <Content Remove="AuthController\**" />
+    <Content Remove="Components\Pages\NewFolder\**" />
     <Content Remove="wwwroot\pages\**" />
     <EmbeddedResource Remove="AuthController\**" />
+    <EmbeddedResource Remove="Components\Pages\NewFolder\**" />
     <EmbeddedResource Remove="wwwroot\pages\**" />
     <None Remove="AuthController\**" />
+    <None Remove="Components\Pages\NewFolder\**" />
     <None Remove="wwwroot\pages\**" />
   </ItemGroup>
 

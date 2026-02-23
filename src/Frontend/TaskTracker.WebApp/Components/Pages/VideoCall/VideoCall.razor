@@ -1,0 +1,363 @@
+﻿@page "/call/{BoardId:int}"
+
+<div class="video-call-container">
+    <div class="video-content-wrapper">
+        <div class="main-video-area">
+            @if (_pinnedParticipantId.HasValue)
+            {
+                @if (_pinnedParticipantId.Value == _currentUserId)
+                {
+                    <div class="pinned-video">
+                        <video id="localVideo-pinned" 
+                               autoplay 
+                               playsinline 
+                               muted
+                               class="video-element">
+                        </video>
+                        <div class="video-overlay">
+                            <div class="participant-name">You (pinned)</div>
+                            <MudIconButton Icon=@Icons.Material.Filled.PushPin
+                                           Class="unpin-button"
+                                           OnClick=@UnpinParticipant
+                                           Title="Unpin" />
+                        </div>
+                    </div>
+                }
+                else if (_pinnedParticipantId.Value == -1)
+                {
+                    <div class="pinned-video">
+                        <video id="screenShareVideo-pinned" 
+                               autoplay 
+                               playsinline
+                               class="video-element">
+                        </video>
+                        <div class="video-overlay">
+                            <div class="participant-name">Your Screen (pinned)</div>
+                            <MudIconButton Icon=@Icons.Material.Filled.PushPin
+                                           Class="unpin-button"
+                                           OnClick=@UnpinParticipant
+                                           Title="Unpin" />
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    var pinnedParticipant = _remoteParticipants.FirstOrDefault(p => p.UserId == _pinnedParticipantId.Value);
+                    @if (pinnedParticipant is not null)
+                    {
+                        <div class="pinned-video">
+                            <video id="@($"remoteVideo-{pinnedParticipant.UserId}-pinned")"
+                                   autoplay
+                                   playsinline
+                                   class="video-element">
+                            </video>
+                            <div class="video-overlay">
+                                <div class="participant-name">@pinnedParticipant.DisplayName (pinned)</div>
+                                <MudIconButton Icon=@Icons.Material.Filled.PushPin
+                                               Class="unpin-button"
+                                               OnClick=@UnpinParticipant
+                                               Title="Unpin" />
+                            </div>
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                <div class="grid-video-layout">
+                    <div class="grid-video-item">
+                        <video id="localVideo" 
+                               autoplay 
+                               playsinline 
+                               muted
+                               class="video-element">
+                        </video>
+                        <div class="video-overlay">
+                            <div class="participant-name">You</div>
+                            <MudIconButton Icon=@Icons.Material.Outlined.PushPin
+                                           Class="pin-button"
+                                           OnClick=@PinLocalVideo
+                                           Title="Pin" />
+                        </div>
+                    </div>
+
+                    @if (_isScreenSharing)
+                    {
+                        <div class="grid-video-item">
+                            <video id="screenShareVideo" 
+                                   autoplay 
+                                   playsinline
+                                   class="video-element">
+                            </video>
+                            <div class="video-overlay">
+                                <div class="participant-name">Your Screen</div>
+                                <MudIconButton Icon=@Icons.Material.Outlined.PushPin
+                                               Class="pin-button"
+                                               OnClick=@PinScreenShare
+                                               Title="Pin" />
+                            </div>
+                        </div>
+                    }
+
+                    @foreach (var participant in _remoteParticipants.OrderBy(p => p.UserId))
+                    {
+                        <div @key="participant.UserId" class="grid-video-item">
+                            <video id="@($"remoteVideo-{participant.UserId}")"
+                                   autoplay
+                                   playsinline
+                                   class="video-element">
+                            </video>
+                            <div class="video-overlay">
+                                <div class="participant-name">@participant.DisplayName</div>
+                                <MudIconButton Icon=@Icons.Material.Outlined.PushPin
+                                               Class="pin-button"
+                                               OnClick=@(() => PinParticipant(participant.UserId))
+                                               Title="Pin" />
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @* Thumbnail sidebar - shows when there's a pinned participant *@
+        @if (_pinnedParticipantId.HasValue)
+        {
+            <div class="thumbnail-sidebar">
+                @if (!IsLocalVideoPinned())
+                {
+                    <div class="thumbnail-item" @onclick=@PinLocalVideo>
+                        <video id="localVideo" 
+                               autoplay 
+                               playsinline 
+                               muted
+                               class="thumbnail-video">
+                        </video>
+                        <div class="thumbnail-overlay">
+                            <div class="thumbnail-name">You</div>
+                        </div>
+                    </div>
+                }
+
+                @if (_isScreenSharing && !IsScreenSharePinned())
+                {
+                    <div class="thumbnail-item" @onclick=@PinScreenShare>
+                        <video id="screenShareVideo" 
+                               autoplay 
+                               playsinline
+                               class="thumbnail-video">
+                        </video>
+                        <div class="thumbnail-overlay">
+                            <div class="thumbnail-name">Your Screen</div>
+                        </div>
+                    </div>
+                }
+
+                @foreach (var participant in _remoteParticipants.OrderBy(p => p.UserId))
+                {
+                    @if (!IsParticipantPinned(participant.UserId))
+                    {
+                        <div @key="participant.UserId" 
+                             class="thumbnail-item" 
+                             @onclick=@(() => PinParticipant(participant.UserId))>
+                            <video id="@($"remoteVideo-{participant.UserId}-thumbnail")"
+                                   autoplay
+                                   playsinline
+                                   class="thumbnail-video">
+                            </video>
+                            <div class="thumbnail-overlay">
+                                <div class="thumbnail-name">@participant.DisplayName</div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </div>
+
+        <div class="control-panel">
+            <div class="d-flex gap-2 align-items-center">
+                <MudIconButton Icon=@(isVideoEnabled ? Icons.Material.Filled.Videocam : Icons.Material.Filled.VideocamOff)
+                               Color=@Color.Primary
+                               Size=@Size.Large
+                               Class="control-button"
+                               OnClick=@ToggleCamera />
+
+                <MudIconButton Icon=@(isAudioEnabled ? Icons.Material.Filled.Mic : Icons.Material.Filled.MicOff)
+                               Color=@Color.Primary
+                               Size=@Size.Large
+                               Class="control-button"
+                               OnClick=@ToggleMic />
+
+                <MudIconButton Icon=@(_isScreenSharing ? Icons.Material.Filled.StopScreenShare : Icons.Material.Filled.ScreenShare)
+                               Color=@Color.Primary
+                               Size=@Size.Large
+                               Class="control-button"
+                               OnClick=@ToggleScreenShare />
+
+                <MudIconButton Icon=@Icons.Material.Filled.People
+                               Color=@Color.Primary
+                               Size=@Size.Large
+                               Class="control-button"
+                               OnClick=@ToggleParticipantsList>
+                    <MudBadge Content="@GetTotalParticipants()"
+                              Color="Color.Primary"
+                              Overlap="true"
+                              Class="participants-badge">
+                    </MudBadge>
+                </MudIconButton>
+
+                <MudIconButton Icon=@Icons.Material.Filled.Settings
+                               Color=@Color.Primary
+                               Size=@Size.Large
+                               Class="control-button"
+                               OnClick=@ToggleDeviceSettings />
+
+                <MudIconButton Icon=@Icons.Material.Filled.CallEnd
+                               Size=@Size.Large
+                               Class="leave-call-button"
+                               OnClick=@LeaveCall />
+            </div>
+        </div>
+
+        @if (_showDeviceSettings)
+        {
+            <div class="device-settings-panel">
+                <div class="device-settings-content">
+                    <div class="device-settings-header">
+                        <h3>Device Settings</h3>
+                        <MudIconButton Icon=@Icons.Material.Filled.Close
+                                       Size=@Size.Small
+                                       OnClick=@ToggleDeviceSettings />
+                    </div>
+
+                    <div class="device-settings-body">
+                        <div class="device-section">
+                            <label class="device-label">Camera</label>
+                            <MudSelect T="string"
+                                       Value="@_selectedVideoDeviceId"
+                                       ValueChanged="@ChangeVideoDevice"
+                                       Variant="Variant.Outlined"
+                                       Dense="true"
+                                       Class="device-select">
+                                @foreach (var device in _videoDevices)
+                                {
+                                    <MudSelectItem Value="@device.DeviceId">@device.Label</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+
+                        <div class="device-section">
+                            <label class="device-label">Microphone</label>
+                            <MudSelect T="string"
+                                       Value="@_selectedAudioDeviceId"
+                                       ValueChanged="@ChangeAudioDevice"
+                                       Variant="Variant.Outlined"
+                                       Dense="true"
+                                       Class="device-select">
+                                @foreach (var device in _audioInputDevices)
+                                {
+                                    <MudSelectItem Value="@device.DeviceId">@device.Label</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        @if (_showParticipantsList)
+                        {
+                            <div class="participants-panel">
+                                <div class="participants-content">
+                                    <div class="participants-header">
+                                        <h3>Participants (@GetTotalParticipants())</h3>
+                                        <MudIconButton Icon=@Icons.Material.Filled.Close
+                                                       Size=@Size.Small
+                                                       OnClick=@ToggleParticipantsList />
+                                    </div>
+
+                                    <div class="participants-list">
+                                        <div class="participant-item">
+                                            <div class="participant-avatar">
+                                                <MudIcon Icon=@Icons.Material.Filled.Person Size="Size.Medium" />
+                                            </div>
+                                            <div class="participant-info">
+                                                <div class="participant-display-name">You</div>
+                                                <div class="participant-status">
+                                                    @if (isVideoEnabled)
+                                                    {
+                                                        <MudIcon Icon=@Icons.Material.Filled.Videocam Size="Size.Small" Class="status-icon" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudIcon Icon=@Icons.Material.Filled.VideocamOff Size="Size.Small" Class="status-icon-off" />
+                                                    }
+                                                    @if (isAudioEnabled)
+                                                    {
+                                                        <MudIcon Icon=@Icons.Material.Filled.Mic Size="Size.Small" Class="status-icon" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudIcon Icon=@Icons.Material.Filled.MicOff Size="Size.Small" Class="status-icon-off" />
+                                                    }
+                                                    @if (_isScreenSharing)
+                                                    {
+                                                        <MudIcon Icon=@Icons.Material.Filled.ScreenShare Size="Size.Small" Class="status-icon" />
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div class="participant-actions">
+                                                @if (_pinnedParticipantId == _currentUserId)
+                                                {
+                                                    <MudIconButton Icon=@Icons.Material.Filled.PushPin
+                                                                   Size="Size.Small"
+                                                                   Class="pin-indicator"
+                                                                   Title="Pinned" />
+                                                }
+                                                else
+                                                {
+                                                    <MudIconButton Icon=@Icons.Material.Outlined.PushPin
+                                                                   Size="Size.Small"
+                                                                   OnClick=@PinLocalVideo
+                                                                   Title="Pin" />
+                                                }
+                                            </div>
+                                        </div>
+
+                                        @foreach (var participant in _remoteParticipants.OrderBy(p => p.DisplayName))
+                                        {
+                                            <div @key="participant.UserId" class="participant-item">
+                                                <div class="participant-avatar">
+                                                    <MudIcon Icon=@Icons.Material.Filled.Person Size="Size.Medium" />
+                                                </div>
+                                                <div class="participant-info">
+                                                    <div class="participant-display-name">@participant.DisplayName</div>
+                                                    <div class="participant-status">
+                                                        <MudIcon Icon=@Icons.Material.Filled.Videocam Size="Size.Small" Class="status-icon" />
+                                                        <MudIcon Icon=@Icons.Material.Filled.Mic Size="Size.Small" Class="status-icon" />
+                                                    </div>
+                                                </div>
+                                                <div class="participant-actions">
+                                                    @if (_pinnedParticipantId == participant.UserId)
+                                                    {
+                                                        <MudIconButton Icon=@Icons.Material.Filled.PushPin
+                                                                       Size="Size.Small"
+                                                                       Class="pin-indicator"
+                                                                       Title="Pinned" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <MudIconButton Icon=@Icons.Material.Outlined.PushPin
+                                                                       Size="Size.Small"
+                                                                       OnClick=@(() => PinParticipant(participant.UserId))
+                                                                       Title="Pin" />
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>

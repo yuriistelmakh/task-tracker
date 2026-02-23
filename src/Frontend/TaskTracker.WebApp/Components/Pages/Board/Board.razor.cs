@@ -7,6 +7,7 @@ using TaskTracker.Domain.DTOs.Columns;
 using TaskTracker.Domain.DTOs.Tasks;
 using TaskTracker.Domain.Enums;
 using TaskTracker.Services.Abstraction.Interfaces.Services;
+using TaskTracker.WebApp.Components.Pages.VideoCall;
 using TaskTracker.WebApp.Components.Shared;
 using TaskTracker.WebApp.Models;
 using TaskTracker.WebApp.Models.Mapping;
@@ -54,6 +55,9 @@ public partial class Board : IAsyncDisposable
     [Inject]
     public IJSRuntime JS { get; set; } = default!;
 
+    [Inject]
+    public IVideoChatService VideoChatService { get; set; } = default!;
+
     // Board state
     private string _backgroundColor = string.Empty;
     private string _boardTitle = string.Empty;
@@ -79,6 +83,11 @@ public partial class Board : IAsyncDisposable
     private bool _isAddColumnOpen;
     private string _addColumnTitle = string.Empty;
     private bool _isReorderingColumns;
+
+    // Video call state
+    private bool _hasActiveCall;
+    private int _activeCallParticipantsCount;
+    private System.Threading.Timer? _callStatusTimer;
 
     // Drag & drop
     private MudDropContainer<TaskSummaryModel> _taskDropContainer = default!;
@@ -146,13 +155,16 @@ public partial class Board : IAsyncDisposable
         BoardHubClient.OnTaskUpdated += HandleOnTaskUpdated;
         BoardHubClient.OnTaskDeleted += HandleOnTaskDeleted;
         BoardHubClient.OnColumnCreated += HandleOnColumnCreated;
-        BoardHubClient.OnColumnUpdated += HandleOnColumnUpdated;
-        BoardHubClient.OnColumnDeleted += HandleOnColumnDeleted;
-        BoardHubClient.OnOnlineUsersUpdated += HandleOnOnlineUsersUpdated;
-        
-        await BoardHubClient.ConnectAsync();
-        await BoardHubClient.JoinBoardGroupAsync(BoardId, _currentUserId);
-    }
+            BoardHubClient.OnColumnUpdated += HandleOnColumnUpdated;
+            BoardHubClient.OnColumnDeleted += HandleOnColumnDeleted;
+            BoardHubClient.OnOnlineUsersUpdated += HandleOnOnlineUsersUpdated;
+
+            await BoardHubClient.ConnectAsync();
+            await BoardHubClient.JoinBoardGroupAsync(BoardId, _currentUserId);
+
+            await CheckActiveCall();
+            _callStatusTimer = new System.Threading.Timer(async _ => await CheckActiveCall(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        }
 
     public async ValueTask DisposeAsync()
     {
@@ -167,9 +179,11 @@ public partial class Board : IAsyncDisposable
         BoardHubClient.OnColumnDeleted -= HandleOnColumnDeleted;
         BoardHubClient.OnOnlineUsersUpdated -= HandleOnOnlineUsersUpdated;
 
-        await BoardHubClient.LeaveBoardGroupAsync(BoardId, _currentUserId);
-        await BoardHubClient.DisconnectAsync();
-    }
+            await BoardHubClient.LeaveBoardGroupAsync(BoardId, _currentUserId);
+            await BoardHubClient.DisconnectAsync();
+
+            _callStatusTimer?.Dispose();
+        }
 
     // ----------------------------
     // Hub notifications / external callbacks
@@ -796,6 +810,62 @@ public partial class Board : IAsyncDisposable
 
             _taskDropContainer.Refresh();
             Snackbar.Add($"Error moving task: {result.ErrorMessage}", Severity.Error);
+        }
+    }
+
+    // ----------------------------
+    // Video Call
+    // ----------------------------
+
+    private async Task CheckActiveCall()
+    {
+        try
+        {
+            var result = await VideoChatService.GetActiveCallInfoAsync(BoardId);
+
+            if (result.IsSuccess && result.Value is not null)
+            {
+                var hasChanged = _hasActiveCall != result.Value.HasActiveCall || 
+                                _activeCallParticipantsCount != result.Value.ParticipantsCount;
+
+                _hasActiveCall = result.Value.HasActiveCall;
+                _activeCallParticipantsCount = result.Value.ParticipantsCount;
+
+                if (hasChanged)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to check active call: {ex.Message}");
+        }
+    }
+
+    private async Task VideoCallClicked()
+    {
+        var parameters = new DialogParameters<JoinCallDialog>
+        {
+            { x => x.BoardId, BoardId }
+        };
+
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Small, 
+            FullWidth = true,
+            CloseOnEscapeKey = true
+        };
+
+        var dialog = await DialogService.ShowAsync<JoinCallDialog>(string.Empty, parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled && result.Data is JoinCallDialogResult dialogResult)
+        {
+            var videoParam = dialogResult.IsVideoEnabled ? "true" : "false";
+            var audioParam = dialogResult.IsAudioEnabled ? "true" : "false";
+
+            Nav.NavigateTo($"/call/{BoardId}?video={videoParam}&audio={audioParam}");
         }
     }
 
