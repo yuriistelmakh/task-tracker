@@ -218,8 +218,9 @@
 
 .device-settings-panel {
     position: fixed;
-    bottom: 90px;
-    right: 20px;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 1001;
     background-color: rgba(30, 30, 30, 0.98);
     backdrop-filter: blur(20px);
@@ -286,8 +287,9 @@
 
 .participants-panel {
     position: fixed;
-    bottom: 90px;
-    left: 20px;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 1001;
     background-color: rgba(30, 30, 30, 0.98);
     backdrop-filter: blur(20px);
@@ -433,15 +435,17 @@
     }
 
         .device-settings-panel {
-            right: 10px;
-            bottom: 70px;
+            bottom: 80px;
             min-width: 280px;
+            left: 50%;
+            transform: translateX(-50%);
         }
 
         .participants-panel {
-            left: 10px;
-            bottom: 70px;
+            bottom: 80px;
             min-width: 300px;
             max-height: 400px;
+            left: 50%;
+            transform: translateX(-50%);
         }
     }

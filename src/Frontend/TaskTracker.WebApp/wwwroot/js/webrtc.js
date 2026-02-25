@@ -379,14 +379,21 @@ async function toggleScreenShare() {
             screenShareVideoPinned.srcObject = null;
         }
 
-        Object.values(peerConnections).forEach(pc => {
-            const senders = pc.getSenders();
-            senders.forEach(sender => {
-                if (sender.track && sender.track.kind === 'video' && sender.track.label.includes('screen')) {
-                    pc.removeTrack(sender);
-                }
-            });
-        });
+        if (localStream) {
+            const cameraTrack = localStream.getVideoTracks()[0];
+            if (cameraTrack) {
+                Object.values(peerConnections).forEach(pc => {
+                    const senders = pc.getSenders();
+                    const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+
+                    if (videoSender) {
+                        videoSender.replaceTrack(cameraTrack);
+                    } else {
+                        pc.addTrack(cameraTrack, localStream);
+                    }
+                });
+            }
+        }
 
         return false;
     }
@@ -412,21 +419,39 @@ async function toggleScreenShare() {
                 screenShareVideoPinned.srcObject = null;
             }
 
-            Object.values(peerConnections).forEach(pc => {
-                const senders = pc.getSenders();
-                senders.forEach(sender => {
-                    if (sender.track && sender.track.kind === 'video' && sender.track.label.includes('screen')) {
-                        pc.removeTrack(sender);
-                    }
-                });
-            });
+            if (localStream) {
+                const cameraTrack = localStream.getVideoTracks()[0];
+                if (cameraTrack) {
+                    Object.values(peerConnections).forEach(pc => {
+                        const senders = pc.getSenders();
+                        const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+
+                        if (videoSender) {
+                            videoSender.replaceTrack(cameraTrack);
+                        } else {
+                            pc.addTrack(cameraTrack, localStream);
+                        }
+                    });
+                }
+            }
+
+            if (window.dotNetHelper) {
+                window.dotNetHelper.invokeMethodAsync('OnScreenShareStopped');
+            }
         };
 
         attachScreenStream();
 
         Object.values(peerConnections).forEach(pc => {
             const screenTrack = screenStream.getVideoTracks()[0];
-            pc.addTrack(screenTrack, screenStream);
+            const senders = pc.getSenders();
+            const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+
+            if (videoSender) {
+                videoSender.replaceTrack(screenTrack);
+            } else {
+                pc.addTrack(screenTrack, screenStream);
+            }
         });
 
         return true;

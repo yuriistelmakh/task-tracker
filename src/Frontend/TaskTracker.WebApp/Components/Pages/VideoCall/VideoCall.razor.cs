@@ -178,6 +178,19 @@ public partial class VideoCall : IAsyncDisposable
         await InvokeAsync(StateHasChanged);
     }
 
+    [JSInvokable]
+    public async Task OnScreenShareStopped()
+    {
+        _isScreenSharing = false;
+
+        if (_pinnedParticipantId == ScreenShareUserId)
+        {
+            _pinnedParticipantId = null;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
     private async Task ToggleCamera()
     {
         isVideoEnabled = await JS.InvokeAsync<bool>("webRtcInterop.toggleVideo");
