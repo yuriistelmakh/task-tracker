@@ -22,6 +22,26 @@ public class SendInvitationsCommandHandler : IRequestHandler<SendInvitationComma
     {
         var uow = _unitOfWorkFactory.Create();
 
+        var board = await uow.BoardRepository.GetAsync(request.BoardId);
+
+        if (board is null)
+        {
+            return Result.NotFound("Board was not found.");
+        }
+
+        var ownerSubscription = await uow.SubscriptionRepository.GetByUserIdAsync(board.CreatedBy);
+        var membersCount = await uow.MemberRepository.GetCountAsync(request.BoardId);
+
+        if (ownerSubscription is null && membersCount >= 5)
+        {
+            return Result.Failure("Board member limit reached. Owner's plan allows up to 5 members per board.");
+        }
+
+        if (ownerSubscription is not null && ownerSubscription.SubscriptionTypeId != 2 && membersCount >= 20)
+        {
+            return Result.Failure("Board member limit reached. Owner's plan allows up to 20 members per board.");
+        }
+
         Invitation invitation = new()
         {
             InviteeId = request.InviteeId,
@@ -39,13 +59,6 @@ public class SendInvitationsCommandHandler : IRequestHandler<SendInvitationComma
         }
 
         invitation.Id = invitationId;
-
-        var board = await uow.BoardRepository.GetAsync(request.BoardId);
-
-        if (board is null)
-        {
-            return Result.NotFound("Board was not found.");
-        }
 
         var user = await uow.UserRepository.GetAsync(request.InviterId);
 

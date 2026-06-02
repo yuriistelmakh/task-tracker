@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using MudBlazor;
+using System.Threading.Tasks;
 using TaskTracker.Domain.Enums;
 using TaskTracker.Services.Abstraction.Interfaces.Services;
 using TaskTracker.WebApp.Components.Shared;
@@ -43,11 +44,27 @@ public partial class ManageAttachmentsDialog
     private List<AttachmentModel> _attachments = [];
     private double _totalSizeKB;
     private bool _isDragging;
-    private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
 
-    protected override void OnInitialized()
+    private long _maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+    protected override async Task OnInitializedAsync()
     {
-        _attachments = new List<AttachmentModel>(Attachments);
+        _attachments = [.. Attachments];
+        var subscriptionType = await CurrentUserService.GetSubscriptionTypeAsync();
+
+        if (subscriptionType == SubscriptionType.Free)
+        {
+            _maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+        }
+        else if (subscriptionType == SubscriptionType.TaskTrackerPlus)
+        {
+            _maxFileSizeBytes = 100 * 1024 * 1024; // 100 MB
+        }
+        else
+        {
+            _maxFileSizeBytes = 1024 * 1024 * 1024; // 1 GB
+        }
+
         CalculateTotalSize();
     }
 
@@ -70,15 +87,15 @@ public partial class ManageAttachmentsDialog
 
         foreach (var file in e.GetMultipleFiles(10))
         {
-            if (file.Size > MaxFileSizeBytes)
+            if (file.Size > _maxFileSizeBytes)
             {
-                Snackbar.Add($"File {file.Name} exceeds 10 MB limit", Severity.Warning);
+                Snackbar.Add($"File {file.Name} exceeds {_maxFileSizeBytes} MB limit. Upgrade your subscription to upload bigger files.", Severity.Warning);
                 continue;
             }
 
             try
             {
-                using var stream = file.OpenReadStream(MaxFileSizeBytes);
+                using var stream = file.OpenReadStream(_maxFileSizeBytes);
 
                 var uploadResult = await AttachmentsService.CreateAsync(
                     BoardId,

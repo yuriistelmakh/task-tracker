@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
+using System.Runtime.InteropServices;
+using TaskTracker.Domain.Enums;
 using TaskTracker.Services.Abstraction.Interfaces.Services;
 using TaskTracker.WebApp.Components.Shared;
 using TaskTracker.WebApp.Models;
@@ -19,7 +21,7 @@ public partial class Home
     public NavigationManager Nav { private get; set; } = default!;
 
     [Inject]
-    public ICurrentUserService UserService { private get; set; } = default!;
+    public ICurrentUserService CurrentUserService { private get; set; } = default!;
 
     [Inject]
     public IAuthService AuthService { private get; set; } = default!;
@@ -40,11 +42,16 @@ public partial class Home
 
     private bool _isLoading = false;
 
+    private int _currentUserId;
+    private SubscriptionType _subscriptionType;
+
     protected override async Task OnInitializedAsync()
     {
         await FetchBoards();
 
         BoardStateService.OnBoardListChanged += HandleBoardListChanged;
+        _subscriptionType = await CurrentUserService.GetSubscriptionTypeAsync();
+        _currentUserId = await CurrentUserService.GetUserId() ?? 0;
     }
 
     private async Task FetchBoards()
@@ -68,6 +75,20 @@ public partial class Home
 
     private async Task OnCreateBoardClicked()
     {
+        var usersBoardsCountResult = await BoardsService.GetCountAsync(_currentUserId);
+        
+        if (!usersBoardsCountResult.IsSuccess)
+        {
+            Snackbar.Add($"Error while fetching user's boards count: {usersBoardsCountResult.ErrorMessage}", Severity.Error);
+        }
+
+        var usersBoardsCount = usersBoardsCountResult.Value;
+
+        if (usersBoardsCount >= 3 && _subscriptionType == SubscriptionType.Free)
+        {
+            Nav.NavigateTo("/subscription");
+        }   
+
         var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
 
         var dialog = await DialogService.ShowAsync<CreateBoardDialog>(string.Empty, options);

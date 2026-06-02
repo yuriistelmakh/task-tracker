@@ -98,7 +98,7 @@
                         else
                         {
                             <MudTextField @bind-Value=@task.Description
-                                          ReadOnly=@(CurrentUserRole == BoardRole.Visitor)
+                                          ReadOnly=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
                                           Variant=@Variant.Outlined
                                           Margin=@Margin.Dense
                                           Lines=5
@@ -119,14 +119,17 @@
                                     Attachments
                                 </MudText>
                             
-                                <MudSpacer/>
+                                        <MudSpacer/>
 
-                            <MudButton Variant=@Variant.Text
-                                       Color=@Color.Primary
-                                       @onclick=@OnManageAttachmentsClicked>
-                                Manage attachments
-                            </MudButton>
-                        </MudStack>
+                                    @if (CurrentUserRole >= BoardRole.Member && !IsBoardReadOnly)
+                                    {
+                                        <MudButton Variant=@Variant.Text
+                                                   Color=@Color.Primary
+                                                   @onclick=@OnManageAttachmentsClicked>
+                                            Manage attachments
+                                        </MudButton>
+                                    }
+                                </MudStack>
 
                         <MudStack Spacing=1>
                             @if (_attachments.Count == 0)
@@ -186,7 +189,7 @@
                                              DebounceInterval=500
                                              SearchFunc=@PerformSearch
                                              FullWidth=true
-                                             ReadOnly=@(CurrentUserRole == BoardRole.Visitor)
+                                             ReadOnly=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
                                              Variant=@Variant.Outlined
                                              Margin=@Margin.Dense
                                              Clearable=true
@@ -234,8 +237,8 @@
                                    @bind-Value=@task.Priority
                                    Variant=@Variant.Outlined
                                    Margin=@Margin.Dense
-                                   ReadOnly=@(CurrentUserRole == BoardRole.Visitor)
-                                   Adornment=@(CurrentUserRole == BoardRole.Visitor ? Adornment.None : Adornment.End)
+                                   ReadOnly=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
+                                   Adornment=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly ? Adornment.None : Adornment.End)
                                    Class="right-bar-select">
                             <MudSelectItem T=@Priority
                                            Value=@Priority.High>
@@ -286,7 +289,7 @@
                             <MudDatePicker Label="Date"
                                            Variant=@Variant.Outlined
                                            Margin=@Margin.Dense
-                                           ReadOnly=@(CurrentUserRole == BoardRole.Visitor)
+                                           ReadOnly=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
                                            @bind-Date=@task.DueDate
                                            Class="date-picker-adornment" />
 
@@ -294,7 +297,7 @@
                                            Variant=@Variant.Outlined
                                            Margin=@Margin.Dense
                                            AmPm=true
-                                           ReadOnly=@(CurrentUserRole == BoardRole.Visitor)
+                                           ReadOnly=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
                                            @bind-Time=@TaskTime
                                            Class="date-picker-adornment" />
                         </MudStack>
@@ -320,7 +323,7 @@
                                 {
                                     <MudCheckBox @bind-Value=@task.IsComplete
                                                  Size=@Size.Small
-                                                 Disabled=@(CurrentUserRole == BoardRole.Visitor)
+                                                 Disabled=@(CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
                                                  Class="completed-checkbox" />
                                     <MudText>Complete</MudText>
                                 }
@@ -347,21 +350,21 @@
                             </MudStack>
                         }
 
-                        <MudSpacer />
+                            <MudSpacer />
 
-                        @if (CurrentUserRole >= BoardRole.Member)
-                        {
-                            <MudButton Variant=@Variant.Text
-                                       Color=@Color.Error
-                                       StartIcon=@Icons.Material.Filled.Delete
-                                       FullWidth=true
-                                       Class="justify-start my-4"
-                                       Style="text-transform:none;"
-                                       @onclick=@OnDeleteClick>
-                                Delete task
-                            </MudButton>
-                        }
-                    </MudItem>
+                            @if (CurrentUserRole >= BoardRole.Member && !IsBoardReadOnly)
+                            {
+                                <MudButton Variant=@Variant.Text
+                                           Color=@Color.Error
+                                           StartIcon=@Icons.Material.Filled.Delete
+                                           FullWidth=true
+                                           Class="justify-start my-4"
+                                           Style="text-transform:none;"
+                                           @onclick=@OnDeleteClick>
+                                    Delete task
+                                </MudButton>
+                            }
+                        </MudItem>
                 </MudGrid>
             </div>
 
@@ -471,11 +474,12 @@
 
         <MudContainer Class="d-flex justify-end pa-0 my-2">
 
-            @if (CurrentUserRole == BoardRole.Visitor)
+            @if (CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
             {
                 <MudButton Variant=@Variant.Filled
                            Color=@Color.Primary
-                           Class="ml-2">
+                           Class="ml-2"
+                           OnClick=@OnCloseClicked>
                     Done
                 </MudButton>
             }

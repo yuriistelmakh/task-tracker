@@ -85,9 +85,16 @@ public sealed class CustomAuthStateProvider : AuthenticationStateProvider
         }
     }
 
-    public async Task NotifyLoggedOut()
-    {
-        await _localStorage.DeleteAsync("s_id");
-        NotifyAuthenticationStateChanged(Task.FromResult(AnonymousState));
+        public async Task NotifyLoggedOut()
+        {
+            await _localStorage.DeleteAsync("s_id");
+            NotifyAuthenticationStateChanged(Task.FromResult(AnonymousState));
+        }
+
+        public async Task RefreshAuthenticationState()
+        {
+            _cachedState = null;
+            var newState = await GetAuthenticationStateAsync();
+            NotifyAuthenticationStateChanged(Task.FromResult(newState));
+        }
     }
-}

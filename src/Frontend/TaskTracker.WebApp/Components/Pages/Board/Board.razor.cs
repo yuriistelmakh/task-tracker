@@ -61,6 +61,7 @@ public partial class Board : IAsyncDisposable
     // Board state
     private string _backgroundColor = string.Empty;
     private string _boardTitle = string.Empty;
+    private bool _isBoardReadOnly;
 
     private List<ColumnModel> _columns = [];
     private List<TaskSummaryModel> _allTasks = [];
@@ -88,6 +89,9 @@ public partial class Board : IAsyncDisposable
     private bool _hasActiveCall;
     private int _activeCallParticipantsCount;
     private System.Threading.Timer? _callStatusTimer;
+
+    // Subscription
+    private SubscriptionType _ownerSubscriptionType;
 
     // Drag & drop
     private MudDropContainer<TaskSummaryModel> _taskDropContainer = default!;
@@ -155,16 +159,16 @@ public partial class Board : IAsyncDisposable
         BoardHubClient.OnTaskUpdated += HandleOnTaskUpdated;
         BoardHubClient.OnTaskDeleted += HandleOnTaskDeleted;
         BoardHubClient.OnColumnCreated += HandleOnColumnCreated;
-            BoardHubClient.OnColumnUpdated += HandleOnColumnUpdated;
-            BoardHubClient.OnColumnDeleted += HandleOnColumnDeleted;
-            BoardHubClient.OnOnlineUsersUpdated += HandleOnOnlineUsersUpdated;
+        BoardHubClient.OnColumnUpdated += HandleOnColumnUpdated;
+        BoardHubClient.OnColumnDeleted += HandleOnColumnDeleted;
+        BoardHubClient.OnOnlineUsersUpdated += HandleOnOnlineUsersUpdated;
 
-            await BoardHubClient.ConnectAsync();
-            await BoardHubClient.JoinBoardGroupAsync(BoardId, _currentUserId);
+        await BoardHubClient.ConnectAsync();
+        await BoardHubClient.JoinBoardGroupAsync(BoardId, _currentUserId);
 
-            await CheckActiveCall();
-            _callStatusTimer = new System.Threading.Timer(async _ => await CheckActiveCall(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
-        }
+        await CheckActiveCall();
+        _callStatusTimer = new System.Threading.Timer(async _ => await CheckActiveCall(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -179,11 +183,11 @@ public partial class Board : IAsyncDisposable
         BoardHubClient.OnColumnDeleted -= HandleOnColumnDeleted;
         BoardHubClient.OnOnlineUsersUpdated -= HandleOnOnlineUsersUpdated;
 
-            await BoardHubClient.LeaveBoardGroupAsync(BoardId, _currentUserId);
-            await BoardHubClient.DisconnectAsync();
+        await BoardHubClient.LeaveBoardGroupAsync(BoardId, _currentUserId);
+        await BoardHubClient.DisconnectAsync();
 
-            _callStatusTimer?.Dispose();
-        }
+        _callStatusTimer?.Dispose();
+    }
 
     // ----------------------------
     // Hub notifications / external callbacks
@@ -378,7 +382,8 @@ public partial class Board : IAsyncDisposable
         {
             { x => x.TaskId, taskId },
             { x => x.BoardId, BoardId },
-            { x => x.CurrentUserRole, _currentUserRole }
+            { x => x.CurrentUserRole, _currentUserRole },
+            { x => x.IsBoardReadOnly, _isBoardReadOnly }
         };
 
         var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Large, FullWidth = true, };
@@ -600,6 +605,38 @@ public partial class Board : IAsyncDisposable
         }
     }
 
+    private async Task OnDeleteBoardClicked()
+    {
+        var parameters = new DialogParameters<CustomDialog>
+        {
+            { x => x.Title, "Warning" },
+            { x => x.Description, "Are you sure you want to delete this board with all its tasks? This is permanent."},
+            { x => x.MainButtonText, "Delete" },
+            { x => x.MainButtonColor, Color.Error },
+            { x => x.MainButtonVariant, Variant.Filled }
+        };
+
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+        var dialog = await DialogService.ShowAsync<CustomDialog>(string.Empty, parameters, options);
+        var result = await dialog.Result;
+
+        if (result.Data is null || !(bool)result.Data)
+        {
+            return;
+        }
+
+        var response = await BoardsService.DeleteAsync(BoardId);
+
+        if (!response.IsSuccess)
+        {
+            Snackbar.Add($"Error deleting board: {response.ErrorMessage}", Severity.Error);
+            return;
+        }
+
+        Nav.NavigateTo("/");
+    }
+
     private void ToggleReorderMode()
     {
         _isReorderingColumns = !_isReorderingColumns;
@@ -707,6 +744,12 @@ public partial class Board : IAsyncDisposable
 
     private async Task OnColumnDropped(MudItemDropInfo<ColumnModel> dropItem)
     {
+        if (_currentUserRole < BoardRole.Member || _isBoardReadOnly)
+        {
+            _columnDropContainer.Refresh();
+            return;
+        }
+
         var newIndex = dropItem.IndexInZone;
 
         var column = dropItem.Item;
@@ -744,6 +787,12 @@ public partial class Board : IAsyncDisposable
 
     private async Task TaskDropped(MudItemDropInfo<TaskSummaryModel> dropItem)
     {
+        if (_currentUserRole < BoardRole.Member || _isBoardReadOnly)
+        {
+            _taskDropContainer.Refresh();
+            return;
+        }
+
         var originalColumnId = dropItem.Item.ColumnId;
         var originalOrder = dropItem.Item.Order;
         var newColumnId = int.Parse(dropItem.DropzoneIdentifier);
@@ -825,7 +874,7 @@ public partial class Board : IAsyncDisposable
 
             if (result.IsSuccess && result.Value is not null)
             {
-                var hasChanged = _hasActiveCall != result.Value.HasActiveCall || 
+                var hasChanged = _hasActiveCall != result.Value.HasActiveCall ||
                                 _activeCallParticipantsCount != result.Value.ParticipantsCount;
 
                 _hasActiveCall = result.Value.HasActiveCall;
@@ -843,16 +892,47 @@ public partial class Board : IAsyncDisposable
         }
     }
 
+    private bool _canJoinVideoCall => _ownerSubscriptionType >= SubscriptionType.TaskTrackerPlus;
+
+    private bool _isVideoCallAtParticipantLimit =>
+        _ownerSubscriptionType == SubscriptionType.TaskTrackerPlus &&
+        _hasActiveCall &&
+        _activeCallParticipantsCount >= 20;
+
+    private string _videoCallTooltip
+    {
+        get
+        {
+            if (_isVideoCallAtParticipantLimit)
+                return "Participant limit reached (20 max on TaskTracker+)";
+            return _hasActiveCall
+                ? $"Join active call ({_activeCallParticipantsCount} participant{(_activeCallParticipantsCount != 1 ? "s" : "")})"
+                : "Start video call";
+        }
+    }
+
     private async Task VideoCallClicked()
     {
+        if (!_canJoinVideoCall)
+        {
+            Snackbar.Add("Video calls require TaskTracker+ subscription or higher", Severity.Warning);
+            return;
+        }
+
+        if (_isVideoCallAtParticipantLimit)
+        {
+            Snackbar.Add("Cannot join: participant limit reached (20 max on TaskTracker+)", Severity.Warning);
+            return;
+        }
+
         var parameters = new DialogParameters<JoinCallDialog>
         {
             { x => x.BoardId, BoardId }
         };
 
-        var options = new DialogOptions 
-        { 
-            MaxWidth = MaxWidth.Small, 
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Small,
             FullWidth = true,
             CloseOnEscapeKey = true
         };
@@ -879,7 +959,6 @@ public partial class Board : IAsyncDisposable
 
         if (!boardResult.IsSuccess)
         {
-            Nav.NavigateTo("/");
             return;
         }
 
@@ -887,6 +966,8 @@ public partial class Board : IAsyncDisposable
 
         _backgroundColor = boardDto.BackgroundColor;
         _boardTitle = boardDto.Title;
+        _isBoardReadOnly = boardDto.IsReadOnly;
+        _ownerSubscriptionType = boardDto.OwnerSubscriptionType;
 
         _columns = boardDto.Columns.Select(c => c.ToColumModel())
             .OrderBy(c => c.Order)

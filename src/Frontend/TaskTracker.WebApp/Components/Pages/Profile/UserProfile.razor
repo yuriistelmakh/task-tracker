@@ -39,7 +39,7 @@
                                                    Color=@Color.Primary
                                                    Variant=@Variant.Filled
                                                    Style="position: absolute; bottom: 0; right: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border-radius: 20px"
-                                                   OnClick=@OnChangePhotoClicked/>
+                                                   OnClick=@OnChangePhotoClicked />
                                 </div>
 
                                 <MudText>
@@ -62,6 +62,9 @@
                                         <MudListItem Text="Security"
                                                      Value=2
                                                      Icon=@Icons.Material.Filled.Security />
+                                        <MudListItem Text="Subscription"
+                                                     Value=3
+                                                     Icon=@Icons.Material.Filled.Star />
                                     </MudList>
                                 </MudPaper>
                             </MudStack>
@@ -218,6 +221,158 @@
                                         Delete my account
                                     </MudButton>
                                 </div>
+                            </MudCard>
+                        </MudItem>
+                    }
+                    else if (_activeTab == 3)
+                    {
+                        <MudItem md=8
+                                 Class="d-flex flex-column gap-4">
+                            <MudCard Class="d-flex flex-column pa-4">
+                                <MudStack Row=true
+                                          AlignItems=@AlignItems.Center
+                                          Class="mb-4">
+                                    <MudIcon Icon=@Icons.Material.Filled.Star
+                                             Color=@Color.Warning
+                                             Size=@Size.Large />
+                                    <MudText Typo=@Typo.h6>Current plan</MudText>
+                                </MudStack>
+
+                                @{
+                                    var (planName, planIcon, planColor, planDescription, planFeatures) = _subscriptionType switch
+                                    {
+                                        TaskTracker.Domain.Enums.SubscriptionType.TaskTrackerPlus => (
+                                        "TaskTracker+",
+                                        Icons.Material.Filled.Star,
+                                        Color.Primary,
+                                        "Advanced task management with premium features.",
+                                        new[] { "Unlimited boards", "Advanced task management", "Up to 20 board members", "File attachments (up to 100MB)", "Video calls (up to 10 participants)", "AI chat assistant" }
+                                        ),
+                                        TaskTracker.Domain.Enums.SubscriptionType.TaskTrackerPlusPlus => (
+                                        "TaskTracker++",
+                                        Icons.Material.Filled.WorkspacePremium,
+                                        Color.Tertiary,
+                                        "Ultimate plan with all features unlocked.",
+                                        new[] { "Everything in TaskTracker+", "Unlimited board members", "File attachments (up to 1GB)", "Video calls (unlimited participants)" }
+                                        ),
+                                        _ => (
+                                        "Free",
+                                        Icons.Material.Filled.CheckCircleOutline,
+                                        Color.Default,
+                                        "Basic plan with limited features.",
+                                        new[] { "Up to 3 boards", "Basic task management", "Up to 5 board members", "File attachments (up to 10MB)", "Comments & notifications" }
+                                        )
+                                    };
+                                }
+
+                                <MudPaper Outlined=true
+                                          Class="pa-4">
+                                    <MudStack Row=true
+                                              AlignItems=@AlignItems.Center
+                                              Spacing=2
+                                              Class="mb-3">
+                                        <MudIcon Icon=@planIcon
+                                                 Color=@planColor
+                                                 Size=@Size.Large />
+                                        <div>
+                                            <MudStack Row=true
+                                                      AlignItems=@AlignItems.Center
+                                                      Spacing=2>
+                                                <MudText Typo=@Typo.h5><b>@planName</b></MudText>
+                                                @if (_subscriptionStatus == TaskTracker.Domain.Enums.SubscriptionStatus.Cancelled)
+                                                {
+                                                    <MudChip T=string
+                                                             Size=@Size.Small
+                                                             Color=@Color.Warning
+                                                             Icon=@Icons.Material.Filled.Schedule>
+                                                        Cancels at period end
+                                                    </MudChip>
+                                                }
+                                            </MudStack>
+                                            <MudText Typo=@Typo.body2
+                                                     Color=@Color.Secondary>
+                                                @planDescription
+                                            </MudText>
+                                            @if (_subscriptionPeriodEnd.HasValue && _subscriptionType != TaskTracker.Domain.Enums.SubscriptionType.Free)
+                                            {
+                                                <MudText Typo=@Typo.caption
+                                                         Color=@Color.Secondary>
+                                                    @(_subscriptionStatus == TaskTracker.Domain.Enums.SubscriptionStatus.Cancelled
+                                                        ? $"Active until: {_subscriptionPeriodEnd.Value.ToShortDateString()}"
+                                                        : $"Renews on: {_subscriptionPeriodEnd.Value.ToShortDateString()}")
+                                                </MudText>
+                                            }
+                                        </div>
+                                    </MudStack>
+
+                                    <MudDivider Class="mb-3" />
+
+                                    <MudText Typo=@Typo.subtitle2
+                                             Class="mb-2">
+                                        Included features:
+                                    </MudText>
+                                    <MudStack Spacing=1>
+                                        @foreach (var feature in planFeatures)
+                                        {
+                                            <MudStack Row=true
+                                                      Spacing=1
+                                                      AlignItems=@AlignItems.Center>
+                                                <MudIcon Icon=@Icons.Material.Filled.Check
+                                                         Color=@Color.Success
+                                                         Size=@Size.Small />
+                                                <MudText Typo=@Typo.body2>@feature</MudText>
+                                            </MudStack>
+                                        }
+                                    </MudStack>
+                                </MudPaper>
+
+                                @if (_subscriptionType == TaskTracker.Domain.Enums.SubscriptionType.Free)
+                                {
+                                    <div class="d-flex justify-end mt-4">
+                                        <MudButton Variant=@Variant.Filled
+                                                   Color=@Color.Primary
+                                                   StartIcon=@Icons.Material.Filled.Star
+                                                   Href="/subscription">
+                                            Upgrade plan
+                                        </MudButton>
+                                    </div>
+                                }
+                                else if (_subscriptionStatus == TaskTracker.Domain.Enums.SubscriptionStatus.Cancelled)
+                                {
+                                    <MudAlert Severity=@Severity.Warning
+                                              Class="mt-4"
+                                              Variant=@Variant.Outlined>
+                                        Your subscription has been cancelled and will remain active until the end of the current billing period@(_subscriptionPeriodEnd.HasValue ? $" ({_subscriptionPeriodEnd.Value.ToShortDateString()})" : string.Empty). After that, you will be downgraded to the Free plan.
+                                    </MudAlert>
+                                    <div class="d-flex justify-end mt-3">
+                                        <MudButton Variant=@Variant.Filled
+                                                   Color=@Color.Success
+                                                   StartIcon=@Icons.Material.Filled.Replay
+                                                   OnClick=@OnReactivateSubscriptionClicked>
+                                            Reactivate subscription
+                                        </MudButton>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="d-flex justify-end gap-2 mt-4">
+                                        @if (_subscriptionType == TaskTracker.Domain.Enums.SubscriptionType.TaskTrackerPlus)
+                                        {
+                                            <MudButton Variant=@Variant.Filled
+                                                       Color=@Color.Tertiary
+                                                       StartIcon=@Icons.Material.Filled.WorkspacePremium
+                                                       Href="/subscription">
+                                                Upgrade to TaskTracker++
+                                            </MudButton>
+                                        }
+                                        <MudButton Variant=@Variant.Outlined
+                                                   Color=@Color.Warning
+                                                   StartIcon=@Icons.Material.Filled.Cancel
+                                                   OnClick=@OnCancelSubscriptionClicked>
+                                            Cancel subscription
+                                        </MudButton>
+                                    </div>
+                                }
                             </MudCard>
                         </MudItem>
                     }

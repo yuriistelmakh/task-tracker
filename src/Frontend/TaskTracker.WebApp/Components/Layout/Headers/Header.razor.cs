@@ -2,6 +2,7 @@
 using MudBlazor;
 using System.Text.Json;
 using TaskTracker.Domain.DTOs.BoardMembers;
+using TaskTracker.Domain.Enums;
 using TaskTracker.Services.Abstraction.Interfaces.Services;
 using TaskTracker.WebApp.Components.Shared;
 using TaskTracker.WebApp.Models.Mapping;
@@ -52,6 +53,7 @@ public partial class Header
     private string? _avatarUrl;
 
     private int? _currentUserId;
+    private SubscriptionType _subscriptionType;
 
     private List<NotificationModel> _notifications { get; set; } = [];
 
@@ -66,6 +68,7 @@ public partial class Header
         HeaderStateService.OnUserUpdated += HandleUserUpdated;
 
         _currentUserId = await CurrentUserService.GetUserId();
+        _subscriptionType = await CurrentUserService.GetSubscriptionTypeAsync();
 
         if (_currentUserId is not null)
         {

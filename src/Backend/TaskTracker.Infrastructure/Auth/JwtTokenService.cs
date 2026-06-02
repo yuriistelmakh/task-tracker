@@ -27,7 +27,7 @@ public class JwtTokenService : IJwtTokenService
         _unitOfWorkFactory = unitOfWorkFactory;
     }
 
-    public string GenerateAccessToken(User user)
+    public string GenerateAccessToken(User user, Subscription? subscription)
     {
         var secretKey = _config["JwtSettings:SecretKey"];
         var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
@@ -37,7 +37,9 @@ public class JwtTokenService : IJwtTokenService
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.DisplayName),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim("subscription_type", (subscription?.SubscriptionTypeId ?? 0).ToString()),
+            new Claim("subscription_status", subscription?.Status.ToString() ?? string.Empty)
         };
 
         var token = new JwtSecurityToken(
@@ -94,7 +96,9 @@ public class JwtTokenService : IJwtTokenService
         savedRefreshToken.RevokedAt = DateTime.UtcNow;
         await uow.RefreshTokenRepository.UpdateAsync(savedRefreshToken);
 
-        var newAccessToken = GenerateAccessToken(user);
+        var subscription = await uow.SubscriptionRepository.GetByUserIdAsync(userId);
+
+        var newAccessToken = GenerateAccessToken(user, subscription);
 
         var newRefreshToken = GenerateRefreshToken();
         newRefreshToken.UserId = userId;

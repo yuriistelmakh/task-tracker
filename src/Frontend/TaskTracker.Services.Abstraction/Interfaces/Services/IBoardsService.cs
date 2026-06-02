@@ -15,4 +15,5 @@ public interface IBoardsService
     Task<Result<BoardDetailsDto>> GetAsync(int id);
     Task<Result> ReorderColumnsAsync(int id, ReorderBoardColumnsRequest request);
     Task<Result> UpdateAsync(int id, string? title = null, string? description = null, string? color = null);
+    Task<Result<int>> GetCountAsync(int userId);
 }

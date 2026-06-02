@@ -14,6 +14,7 @@ using TaskTracker.Application.Features.Boards.Commands.UpdateBoard;
 using TaskTracker.Application.Features.Boards.Queries.GetAllBoards;
 using TaskTracker.Application.Features.Boards.Queries.GetArchivedBoards;
 using TaskTracker.Application.Features.Boards.Queries.GetBoardById;
+using TaskTracker.Application.Features.Boards.Queries.GetBoardsCount;
 using TaskTracker.Domain.DTOs.Boards;
 
 namespace TaskTracker.Api.Controllers;
@@ -65,6 +66,15 @@ public class BoardsController : ControllerBase
         return result is null
             ? NotFound()
             : Ok(result);
+    }
+
+    [HttpGet("count/{id}")]
+    public async Task<IActionResult> GetBoardsCountAsync(int id)
+    {
+        var query = new GetBoardsCountQuery { UserId = id };
+        var count = await _mediator.Send(query);
+
+        return Ok(count);
     }
 
     [HttpPost]

@@ -13,6 +13,9 @@ public interface IBoardsApi
     [Get("/api/boards/archived")]
     Task<IApiResponse<PagedResponse<ArchivedBoardDto>>> GetArchivedAsync(int page, int pageSize);
 
+    [Get("/api/boards/count/{userId}")]
+    Task<IApiResponse<int>> GetBoardsCountAsync(int userId);
+
     [Post("/api/boards")]
     Task<IApiResponse<int>> CreateAsync([Body] CreateBoardRequest request);
 

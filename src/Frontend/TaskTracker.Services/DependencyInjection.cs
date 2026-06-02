@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IAttachmentsService, AttachmentsService>();
         services.AddScoped<IAiChatService, AiChatService>();
         services.AddScoped<IVideoChatService, VideoChatService>();
+        services.AddScoped<ISubscriptionsService, SubscriptionsService>();
 
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IBoardHubClient, BoardHubClient>();

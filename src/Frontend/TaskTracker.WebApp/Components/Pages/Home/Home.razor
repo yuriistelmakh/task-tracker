@@ -78,7 +78,21 @@
                             <MudStack>
                                 @foreach (var board in _boards)
                                 {
-                                    <div>
+                                    <div style="position: relative;">
+                                        @if (board.IsReadOnly)
+                                        {
+                                            <div style="position: absolute; top: 8px; right: 8px; z-index: 1;">
+                                                <MudTooltip Text="Your current subscription doesn't allow you to have more than 3 boards">
+                                                    <MudChip T="string"
+                                                             Size="@Size.Small"
+                                                             Color="@Color.Warning"
+                                                             Icon="@Icons.Material.Filled.Lock"
+                                                             Style="color: white;">
+                                                        READ-ONLY
+                                                    </MudChip>
+                                                </MudTooltip>
+                                            </div>
+                                        }
                                         <MudPaper Elevation=4
                                                   Class="board-card"
                                                   @onclick=@(() => OnBoardClicked(board.Id))

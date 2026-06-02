@@ -72,9 +72,9 @@ public partial class Signup
             if (result == AuthErrorType.None)
             {
                 Snackbar.Add("Account created successfully!", Severity.Success);
-                
+
                 await Task.Delay(50);
-                
+
                 Navigation.NavigateTo("/");
             }
             else

@@ -45,6 +45,11 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+builder.Services.Configure<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>(options =>
+{
+    options.AllowSynchronousIO = true;
+});
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -72,7 +77,6 @@ app.MigrateDatabase();
 
 app.UseCors(policy => policy
     .SetIsOriginAllowed(origin => true)
-    //.WithOrigins("https://localhost:7289")
     .AllowAnyMethod()
     .AllowAnyHeader()
     .AllowCredentials());

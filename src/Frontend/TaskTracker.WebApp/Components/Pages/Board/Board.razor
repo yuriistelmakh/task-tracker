@@ -22,23 +22,35 @@
                         Class="ma-4"
                         Style="height: 70%" />
 
-            <MudText Typo=@Typo.h6>
-                @_boardTitle
-            </MudText>
+            <MudContainer Class="pa-0 d-flex align-end gap-1" Style="max-width: 175px">
+                <MudText Typo=@Typo.h6>
+                    @_boardTitle
+                </MudText>
+
+                @if (_isBoardReadOnly)
+                {
+                    <MudTooltip Text="This board is in read-only mode"
+                                Placement=@Placement.Bottom>
+                        <MudIcon Icon=@Icons.Material.Filled.Lock
+                                 Color=@Color.Warning
+                                 Size=@Size.Medium />
+                    </MudTooltip>
+                }
+            </MudContainer>
 
             <MudHidden Breakpoint=@Breakpoint.MdAndDown>
                 <MudAutocomplete Value=@_taskSearchInput
-                              T=@TaskSummaryModel
-                              ValueChanged=@OnTaskSelectedFromSearch
-                              Placeholder="Search tasks..."
-                              Variant=@Variant.Outlined
-                              SearchFunc=@PerformTaskSearch
-                              Style="width: 500px"
-                              ToStringFunc=@(t => t is null ? null : t.Title)
-                              Class="search-bar ml-8"
-                              Margin=@Margin.Dense
-                              AdornmentIcon=@Icons.Material.Filled.Search
-                              Adornment=@Adornment.Start>
+                                 T=@TaskSummaryModel
+                                 ValueChanged=@OnTaskSelectedFromSearch
+                                 Placeholder="Search tasks..."
+                                 Variant=@Variant.Outlined
+                                 SearchFunc=@PerformTaskSearch
+                                 Style="width: 500px"
+                                 ToStringFunc=@(t => t is null ? null : t.Title)
+                                 Class="search-bar ml-8"
+                                 Margin=@Margin.Dense
+                                 AdornmentIcon=@Icons.Material.Filled.Search
+                                 Adornment=@Adornment.Start>
                     <ItemTemplate Context="e">
                         <MudStack Row=true
                                   Spacing=1
@@ -51,7 +63,7 @@
                                     break;
                                 case Priority.Medium:
                                     <MudIcon Icon=@Icons.Material.Filled.Remove
-                                             Color=@Color.Warning />    
+                                             Color=@Color.Warning />
                                     break;
                                 case Priority.High:
                                     <MudIcon Icon=@Icons.Material.Filled.KeyboardArrowUp
@@ -60,11 +72,11 @@
                             }
                             <MudText>@e.Title</MudText>
 
-                            <MudSpacer/>
+                            <MudSpacer />
 
-                            <MudIcon Icon=@Icons.Material.Filled.AccountCircle/>
+                            <MudIcon Icon=@Icons.Material.Filled.AccountCircle />
                         </MudStack>
-                    </ItemTemplate>          
+                    </ItemTemplate>
                 </MudAutocomplete>
             </MudHidden>
         </MiddleContent>
@@ -96,26 +108,26 @@
                         </MudAvatar>
 
                         <MudPopover Open=@(_hoveredMemberId == member.Id)
-                                               Style="min-height: 50px; min-width: 100px"
-                                               Elevation=1
-                                               AnchorOrigin=@Origin.BottomLeft
-                                               Class="pa-2">
-                                       <MudStack Row=true
-                                                 Spacing=1
-                                                 AlignItems=@AlignItems.Center>
-                                           @if (!string.IsNullOrEmpty(member.AvatarUrl))
-                                           {
-                                               <MudAvatar Size=@Size.Medium>
-                                                   <MudImage Src=@member.AvatarUrl
-                                                             Alt=@member.DisplayName
-                                                             ObjectFit=@ObjectFit.Cover />
-                                               </MudAvatar>
-                                           }
-                                           else
-                                           {
-                                               <MudIcon Icon=@Icons.Material.Filled.AccountCircle
-                                                        Size=@Size.Large />
-                                           }
+                                    Style="min-height: 50px; min-width: 100px"
+                                    Elevation=1
+                                    AnchorOrigin=@Origin.BottomLeft
+                                    Class="pa-2">
+                            <MudStack Row=true
+                                      Spacing=1
+                                      AlignItems=@AlignItems.Center>
+                                @if (!string.IsNullOrEmpty(member.AvatarUrl))
+                                {
+                                    <MudAvatar Size=@Size.Medium>
+                                        <MudImage Src=@member.AvatarUrl
+                                                  Alt=@member.DisplayName
+                                                  ObjectFit=@ObjectFit.Cover />
+                                    </MudAvatar>
+                                }
+                                else
+                                {
+                                    <MudIcon Icon=@Icons.Material.Filled.AccountCircle
+                                             Size=@Size.Large />
+                                }
                                 <MudStack Spacing=1>
                                     <MudText>@member.DisplayName</MudText>
                                     <MudText Typo=@Typo.caption>@($"@{member.Tag}")</MudText>
@@ -136,7 +148,7 @@
                 }
             </div>
 
-            @if (_currentUserRole >= BoardRole.Member)
+            @if (_currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
             {
                 @if (_isReorderingColumns == false)
                 {
@@ -164,27 +176,42 @@
                 }
             }
 
-            <div style="position: relative; display: inline-flex; align-items: center; justify-content: center; margin: 0 8px;">
-                @if (_hasActiveCall)
-                {
-                    <span class="ripple-effect"></span>
-                    <span class="ripple-effect ripple-delay-1"></span>
-                    <span class="ripple-effect ripple-delay-2"></span>
-                }
-                <MudTooltip Text=@(_hasActiveCall ? $"Join active call ({_activeCallParticipantsCount} participant{(_activeCallParticipantsCount != 1 ? "s" : "")})" : "Start video call")
+            @if (_isBoardReadOnly && _currentUserRole == BoardRole.Owner)
+            {
+                <MudTooltip Text="Delete board"
                             Placement=@Placement.Bottom>
-                    <MudBadge Content=@(_hasActiveCall ? _activeCallParticipantsCount.ToString() : null)
-                              Visible=@_hasActiveCall
-                              Color=@Color.Secondary
-                              Overlap=true
-                              BadgeClass="video-call-badge">
-                        <MudIconButton Icon=@Icons.Material.Filled.VideoCall
-                                       Size=@Size.Large
-                                       Color=@(_hasActiveCall ? Color.Secondary : Color.Inherit)
-                                       OnClick=@VideoCallClicked/>
-                    </MudBadge>
+                    <MudIconButton Icon=@Icons.Material.Filled.Delete
+                                   Size=@Size.Large
+                                   Color=@Color.Inherit
+                                   OnClick=@OnDeleteBoardClicked />
                 </MudTooltip>
-            </div>
+            }
+
+            @if (_canJoinVideoCall)
+            {
+                <div style="position: relative; display: inline-flex; align-items: center; justify-content: center; margin: 0 8px 0 0;">
+                    @if (_hasActiveCall)
+                    {
+                        <span class="ripple-effect"></span>
+                        <span class="ripple-effect ripple-delay-1"></span>
+                        <span class="ripple-effect ripple-delay-2"></span>
+                    }
+                    <MudTooltip Text=@_videoCallTooltip
+                                Placement=@Placement.Bottom>
+                        <MudBadge Content=@(_hasActiveCall ? _activeCallParticipantsCount.ToString() : null)
+                                  Visible=@_hasActiveCall
+                                  Color=@Color.Secondary
+                                  Overlap=true
+                                  BadgeClass="video-call-badge">
+                            <MudIconButton Icon=@Icons.Material.Filled.VideoCall
+                                           Size=@Size.Large
+                                           Color=@(_hasActiveCall ? Color.Secondary : Color.Inherit)
+                                           Disabled=@_isVideoCallAtParticipantLimit
+                                           OnClick=@VideoCallClicked />
+                        </MudBadge>
+                    </MudTooltip>
+                </div>
+            }
 
         </RightContent>
     </Header>
@@ -200,7 +227,8 @@
                                   ItemsSelector=@((item, dropzone) => true)
                                   ItemDropped=@OnColumnDropped
                                   Class="d-flex flex-nowrap gap-4"
-                                  @ref=@_columnDropContainer>
+                                  @ref=@_columnDropContainer
+                                  CanDrop=@((item, dropzone) => _currentUserRole >= BoardRole.Member && !_isBoardReadOnly)>
                     <ChildContent>
                         <MudDropZone T=@ColumnModel
                                      Identifier="board-zone"
@@ -242,7 +270,10 @@
                                   Class="d-flex flex-nowrap gap-4"
                                   @ref=@_taskDropContainer
                                   ItemsSelector=@((item,dropzone) => item.ColumnId.ToString() == dropzone)
-                                  ItemDropped=@TaskDropped>
+                                  ItemDropped=@TaskDropped
+                                  CanDrop=@((item, dropzone) => _currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
+                                  CanDropClass="mud-border-success"
+                                  NoDropClass="mud-border-error">
                     <ChildContent>
                         @foreach (var column in _columns)
                         {
@@ -279,7 +310,7 @@
                                                 @column.Title
                                             </MudText>
 
-                                            @if (_currentUserRole >= BoardRole.Member)
+                                            @if (_currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
                                             {
                                                 <MudMenu Icon=@Icons.Material.Filled.MoreVert
                                                          Color=@Color.Primary
@@ -308,7 +339,7 @@
                                         <MudDropZone T=TaskSummaryModel
                                                      Identifier=@column.Id.ToString()
                                                      Class="flex-grow-1"
-                                                     AllowReorder="true"
+                                                     AllowReorder=@(_currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
                                                      Style="min-height: 10px;" />
 
                                         @if (column.IsAddTaskOpen)
@@ -347,7 +378,7 @@
                                         }
                                     </MudContainer>
 
-                                    @if (_currentUserRole >= BoardRole.Member)
+                                    @if (_currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
                                     {
                                         <MudButton Class="pa-4 justify-start flex-shrink-0"
                                                    FullWidth=true
@@ -360,7 +391,7 @@
                             </div>
                         }
 
-                        @if (_currentUserRole >= BoardRole.Member)
+                        @if (_currentUserRole >= BoardRole.Member && !_isBoardReadOnly)
                         {
                             @if (_isAddColumnOpen)
                             {
@@ -420,34 +451,32 @@
                             }
                         }
                     </ChildContent>
-                        <ItemRenderer Context="task">
-                        <div>
-                            <MudPaper Class="task d-flex flex-column my-1 mud-theme-secondary cursor-pointer overflow-hidden"
-                                      Elevation=1
-                                      Style="min-height: 70px"
-                                          @key=@task.Id
-                                      @onclick=@(() => OnTaskClicked(task.Id))>
-                                <div style="height: 4px; width: 100%; background-color: @GetColorForPriority(task.Priority);"></div>
+                    <ItemRenderer Context="task">
+                        <MudPaper Class="task d-flex flex-column my-1 mud-theme-secondary cursor-pointer overflow-hidden"
+                                  Elevation=1
+                                  Style="min-height: 70px"
+                                  @key=@task.Id
+                                  @onclick=@(() => OnTaskClicked(task.Id))>
+                            <div style="height: 4px; width: 100%; background-color: @GetColorForPriority(task.Priority);"></div>
 
-                                <div class="d-flex pl-3 pr-1 flex-grow-1 align-center py-2">
-                                    <MudText Class="flex-grow-1"
-                                             Style=@((task.IsComplete ? "text-decoration: line-through;" : "") + " word-break: break-word; white-space: pre-wrap;")>
-                                        @task.Title
-                                    </MudText>
+                            <div class="d-flex pl-3 pr-1 flex-grow-1 align-center py-2">
+                                <MudText Class="flex-grow-1"
+                                         Style=@((task.IsComplete ? "text-decoration: line-through;" : "") + " word-break: break-word; white-space: pre-wrap;")>
+                                    @task.Title
+                                </MudText>
 
-                                    <MudTooltip Text="@(_currentUserRole == BoardRole.Visitor ? "Visitors cannot change task status" : null)"
-                                                Placement=@Placement.Bottom
-                                                Arrow=true>
-                                        <MudCheckBox T=bool
-                                                     Disabled=@(_currentUserRole == BoardRole.Visitor)
-                                                     ValueChanged=@(() => OnCheckedChange(task))
-                                                     Value=@task.IsComplete
-                                                     Dense=true
-                                                     Class="flex-shrink-0 pl-1" />
-                                    </MudTooltip>
-                                </div>
-                            </MudPaper>
-                        </div>
+                                <MudTooltip Text="@(_currentUserRole == BoardRole.Visitor || _isBoardReadOnly ? "You cannot change task status in read-only mode" : null)"
+                                            Placement=@Placement.Bottom
+                                            Arrow=true>
+                                    <MudCheckBox T=bool
+                                                 Disabled=@(_currentUserRole == BoardRole.Visitor || _isBoardReadOnly)
+                                                 ValueChanged=@(() => OnCheckedChange(task))
+                                                 Value=@task.IsComplete
+                                                 Dense=true
+                                                 Class="flex-shrink-0 pl-1" />
+                                </MudTooltip>
+                            </div>
+                        </MudPaper>
                     </ItemRenderer>
 
                 </MudDropContainer>

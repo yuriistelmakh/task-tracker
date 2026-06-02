@@ -22,6 +22,8 @@ public class UnitOfWork : IUnitOfWork
     private INotificationRepository? _notificationRepository;
     private ICommentRepository? _commentRepository;
     private IAttachmentRepository? _attachmentRepository;
+    private ISubscriptionRepository? _subscriptionRepository;
+    private ISubscriptionTypeRepository? _subscriptionTypeRepository;
 
     public IBoardRepository BoardRepository =>
         _boardRepository ??= new BoardRepository(_transaction);
@@ -52,6 +54,12 @@ public class UnitOfWork : IUnitOfWork
 
     public IAttachmentRepository AttachmentRepository =>
         _attachmentRepository ??= new AttachmentRepository(_transaction);
+
+    public ISubscriptionRepository SubscriptionRepository =>
+        _subscriptionRepository ??= new SubscriptionRepository(_transaction);
+
+    public ISubscriptionTypeRepository SubscriptionTypeRepository =>
+        _subscriptionTypeRepository ??= new SubscriptionTypeRepository(_transaction);
 
 
     public UnitOfWork(IConfiguration configuration)

@@ -41,10 +41,16 @@ public class DatabaseInitializer
         var usersExist = await db.ExecuteScalarAsync<bool>("SELECT TOP 1 1 FROM Users");
         if (usersExist) return;
 
-        logger.LogInformation("Seeding initial data (Users 1–4, Board, Tasks)...");
+        logger.LogInformation("Seeding initial data...");
 
         try
         {
+            await db.ExecuteAsync(@"
+                INSERT INTO SubscriptionTypes (Name, PriceId)
+                VALUES
+                    (N'TaskTracker+', 'price_1T50quQsJ3o8VDPRQtHiZEd3'),
+                    (N'TaskTracker++', 'price_1T50qJQsJ3o8VDPRt4ML3Zfs')");
+
             var passHash = "$2a$11$0OhwqhM/OTH0qYCyomUSoeKe0S4iQBHRDp.0L88TuM/PzMBlhVN96";
 
             await db.ExecuteAsync(@"

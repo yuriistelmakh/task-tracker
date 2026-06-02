@@ -12,6 +12,8 @@ public class BoardSummaryDto
 
     public bool IsArchived { get; set; }
 
+    public bool IsReadOnly { get; set; }
+
     public int TasksCount { get; set; }
 
     public int MembersCount { get; set; }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.KernelMemory;
 using StackExchange.Redis;
+using Stripe;
 using System;
 using TaskTracker.Application.Interfaces.AIChat;
 using TaskTracker.Application.Interfaces.Auth;
@@ -12,6 +13,7 @@ using TaskTracker.Application.Interfaces.BlobStorage;
 using TaskTracker.Application.Interfaces.Redis;
 using TaskTracker.Application.Interfaces.ServiceBus;
 using TaskTracker.Application.Interfaces.SignalR;
+using TaskTracker.Application.Interfaces.Subscriptions;
 using TaskTracker.Application.Interfaces.VideoCall;
 using TaskTracker.Infrastructure.AIChat;
 using TaskTracker.Infrastructure.Archivation;
@@ -19,6 +21,7 @@ using TaskTracker.Infrastructure.Auth;
 using TaskTracker.Infrastructure.BlobStorage;
 using TaskTracker.Infrastructure.Realtime;
 using TaskTracker.Infrastructure.Redis;
+using TaskTracker.Infrastructure.Subscriptions;
 using TaskTracker.Infrastructure.WebRtc;
 
 namespace TaskTracker.Infrastructure;
@@ -33,6 +36,7 @@ public static class DependencyInjection
         services.AddSingleton<IOnlineBoardUsers, OnlineBoardUsers>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<IServiceBusSender, ServiceBusSender>();
+        services.AddScoped<ISubscriptionService, StripeSubscriptionService>();
         services.AddSingleton<IVideoChatService, VideoChatService>();
 
         services.AddHangfire(config => config

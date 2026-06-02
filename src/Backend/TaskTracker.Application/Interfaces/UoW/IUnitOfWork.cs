@@ -15,6 +15,8 @@ public interface IUnitOfWork : IDisposable
     INotificationRepository NotificationRepository { get; }
     ICommentRepository CommentRepository { get; }
     IAttachmentRepository AttachmentRepository { get; }
+    ISubscriptionRepository SubscriptionRepository { get; }
+    ISubscriptionTypeRepository SubscriptionTypeRepository { get; }
 
     void Commit();
 }

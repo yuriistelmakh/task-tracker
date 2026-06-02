@@ -48,7 +48,7 @@ public class AuthService : IAuthService
         }
         catch (Exception)
         {
-            return AuthErrorType.None;
+            return AuthErrorType.Unknown;
         }
     }
 
@@ -64,6 +64,60 @@ public class AuthService : IAuthService
         if (_authStateProvider is CustomAuthStateProvider customProvider)
         {
             await customProvider.NotifyLoggedOut();
+        }
+    }
+
+    public async Task<bool> RefreshTokenAsync()
+    {
+        try
+        {
+            var sessionId = _sessionCacheService.CurrentSessionId;
+
+            if (string.IsNullOrWhiteSpace(sessionId))
+            {
+                return false;
+            }
+
+            var userData = _sessionCacheService.GetSessionData(sessionId);
+
+            if (userData is null || string.IsNullOrWhiteSpace(userData.AccessToken) || string.IsNullOrWhiteSpace(userData.RefreshToken))
+            {
+                return false;
+            }
+
+            var request = new RefreshRequest
+            {
+                AccessToken = userData.AccessToken,
+                RefreshToken = userData.RefreshToken
+            };
+
+            var response = await _authApi.RefreshAsync(request);
+
+            if (response.Content is null || response.Content.ErrorType != AuthErrorType.None)
+            {
+                return false;
+            }
+
+            if (response.Content.UserData is null || string.IsNullOrWhiteSpace(response.Content.UserData.AccessToken))
+            {
+                return false;
+            }
+
+            _sessionCacheService.UpdateSessionTokens(
+                sessionId,
+                response.Content.UserData.AccessToken,
+                response.Content.UserData.RefreshToken);
+
+            if (_authStateProvider is CustomAuthStateProvider customProvider)
+            {
+                await customProvider.RefreshAuthenticationState();
+            }
+
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

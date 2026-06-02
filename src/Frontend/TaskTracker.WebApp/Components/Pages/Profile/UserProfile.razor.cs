@@ -1,13 +1,13 @@
 ﻿using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using System.Threading.Tasks;
-using TaskTracker.Services.Abstraction.Interfaces.Services;
-using TaskTracker.WebApp.Models.Mapping;
-using TaskTracker.WebApp.Models;
-using TaskTracker.WebApp.Models.Users;
 using TaskTracker.Domain.DTOs.Users;
-using TaskTracker.WebApp.Models.Forms;
+using TaskTracker.Domain.Enums;
+using TaskTracker.Services.Abstraction.Interfaces.Services;
 using TaskTracker.WebApp.Components.Shared;
+using TaskTracker.WebApp.Models;
+using TaskTracker.WebApp.Models.Forms;
+using TaskTracker.WebApp.Models.Mapping;
+using TaskTracker.WebApp.Models.Users;
 
 namespace TaskTracker.WebApp.Components.Pages.Profile;
 
@@ -15,6 +15,12 @@ public partial class UserProfile
 {
     [Parameter]
     public int UserId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public int? TabQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "action")]
+    public string? ActionQuery { get; set; }
 
     [Inject]
     public IUsersService UsersService { get; private set; } = default!;
@@ -33,6 +39,17 @@ public partial class UserProfile
 
     [Inject]
     public IAuthService AuthService { get; private set; } = default!;
+
+    [Inject]
+    public ICurrentUserService CurrentUserService { get; private set; } = default!;
+
+    [Inject]
+    public ISubscriptionsService SubscriptionsService { get; private set; } = default!;
+
+    private SubscriptionType _subscriptionType;
+    private SubscriptionStatus _subscriptionStatus;
+    private DateTime? _subscriptionPeriodEnd;
+    private bool _pendingCancelDialog;
 
     private UserDetailsModel _user = new() { Email = string.Empty, DisplayName = string.Empty, Tag = string.Empty };
 
@@ -75,6 +92,40 @@ public partial class UserProfile
             Tag = _user.Tag,
             Email = _user.Email
         };
+
+        var subscriptionResult = await SubscriptionsService.GetDetailsAsync(UserId);
+
+        if (subscriptionResult.IsSuccess && subscriptionResult.Value is not null)
+        {
+            _subscriptionType = subscriptionResult.Value.Type;
+            _subscriptionStatus = subscriptionResult.Value.Status;
+            _subscriptionPeriodEnd = subscriptionResult.Value.CurrentPeriodEnd;
+        }
+        else
+        {
+            _subscriptionType = await CurrentUserService.GetSubscriptionTypeAsync();
+            _subscriptionStatus = await CurrentUserService.GetSubscriptionStatusAsync();
+        }
+
+        if (TabQuery.HasValue)
+        {
+            _activeTab = TabQuery.Value;
+        }
+
+        if (ActionQuery == "cancel" && _subscriptionType != SubscriptionType.Free)
+        {
+            _pendingCancelDialog = true;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingCancelDialog)
+        {
+            _pendingCancelDialog = false;
+            await OnCancelSubscriptionClicked();
+        }
     }
 
     private void OnEditClicked()
@@ -117,7 +168,7 @@ public partial class UserProfile
         _user.Email = _profileUpdate.Email;
 
         HeaderStateService.NotifyUserUpdated();
-        
+
     }
 
     private async Task OnChangePasswordValidSubmit()
@@ -185,6 +236,57 @@ public partial class UserProfile
             _repeatPasswordInputIcon = Icons.Material.Filled.VisibilityOff;
             _repeatPasswordInputType = InputType.Text;
         }
+    }
+
+    private async Task OnCancelSubscriptionClicked()
+    {
+        var parameters = new DialogParameters<CustomDialog>
+        {
+            { x => x.Title, "Cancel Subscription" },
+            { x => x.Description, "Are you sure you want to cancel your subscription? You will be downgraded to the Free plan and boards exceeding the limit will become read-only."},
+            { x => x.MainButtonText, "Cancel Subscription" },
+            { x => x.MainButtonColor, Color.Warning },
+            { x => x.MainButtonVariant, Variant.Filled }
+        };
+
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+        var dialog = await DialogService.ShowAsync<CustomDialog>(string.Empty, parameters, options);
+        var result = await dialog.Result;
+
+        if (result.Data is not true)
+        {
+            return;
+        }
+
+        var response = await SubscriptionsService.CancelAsync(UserId);
+
+        if (!response.IsSuccess)
+        {
+            Snackbar.Add($"Error cancelling subscription: {response.ErrorMessage}", Severity.Error);
+            return;
+        }
+
+        await AuthService.RefreshTokenAsync();
+
+        _subscriptionStatus = SubscriptionStatus.Cancelled;
+        Snackbar.Add("Subscription cancelled successfully", Severity.Success);
+    }
+
+    private async Task OnReactivateSubscriptionClicked()
+    {
+        var response = await SubscriptionsService.ReactivateAsync(UserId);
+
+        if (!response.IsSuccess)
+        {
+            Snackbar.Add($"Error reactivating subscription: {response.ErrorMessage}", Severity.Error);
+            return;
+        }
+
+        await AuthService.RefreshTokenAsync();
+
+        _subscriptionStatus = SubscriptionStatus.Active;
+        Snackbar.Add("Subscription reactivated successfully", Severity.Success);
     }
 
     private async Task OnDeleteAccountClicked()

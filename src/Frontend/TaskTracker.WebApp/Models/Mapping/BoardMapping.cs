@@ -13,6 +13,7 @@ public static class BoardMapping
             MembersCount = dto.MembersCount,
             TasksCount = dto.TasksCount,
             IsArchived = dto.IsArchived,
+            IsReadOnly = dto.IsReadOnly,
             Members = dto.Members.Select(m => m.ToUserSummaryModel()).ToList()
         };
 }

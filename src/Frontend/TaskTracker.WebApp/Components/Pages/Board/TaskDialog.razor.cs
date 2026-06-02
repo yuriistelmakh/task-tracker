@@ -27,6 +27,9 @@ public partial class TaskDialog
     [Parameter]
     public BoardRole CurrentUserRole { get; set; }
 
+    [Parameter]
+    public bool IsBoardReadOnly { get; set; }
+
     [CascadingParameter]
     IMudDialogInstance MudDialog { get; set; } = default!;
 
@@ -115,20 +118,20 @@ public partial class TaskDialog
             return;
         }
 
-        var dto = result.Value!;
-        task = dto.ToTaskDetailsModel();
-        _attachments = dto.Attachments.Select(a => a.ToAttachmentModel()).ToList();
+                var dto = result.Value!;
+                task = dto.ToTaskDetailsModel();
+                _attachments = dto.Attachments.Select(a => a.ToAttachmentModel()).ToList();
 
-        _currentUserId = await UserService.GetUserId();
+                _currentUserId = await UserService.GetUserId();
 
-        if (_currentUserId is null)
-        {
-            Snackbar.Add("Failed to get user's id");
-            return;
-        }
+                if (_currentUserId is null)
+                {
+                    Snackbar.Add("Failed to get user's id");
+                    return;
+                }
 
-        _isTaskLoaded = true;
-    }
+                _isTaskLoaded = true;
+            }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -226,6 +229,11 @@ public partial class TaskDialog
 
     private void EnableEditTitle()
     {
+        if (CurrentUserRole == BoardRole.Visitor || IsBoardReadOnly)
+        {
+            return;
+        }
+
         _titleBeforeEditing = task.Title;
         _isTitleEditing = true;
     }

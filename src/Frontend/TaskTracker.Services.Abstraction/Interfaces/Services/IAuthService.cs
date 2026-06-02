@@ -10,4 +10,6 @@ public interface IAuthService
     Task<AuthErrorType> SignupAsync(SignupRequest request);
 
     Task LogoutAsync();
+
+    Task<bool> RefreshTokenAsync();
 }

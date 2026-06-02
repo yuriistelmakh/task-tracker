@@ -20,6 +20,8 @@ public class Board
 
     public ArchivationStatus ArchivationStatus { get; set; } = ArchivationStatus.None;
 
+    public bool IsReadOnly { get; set; }
+
     public required string BackgroundColor { get; set; }
 
     public BoardVisibility Visibility { get; set; } = BoardVisibility.Private;

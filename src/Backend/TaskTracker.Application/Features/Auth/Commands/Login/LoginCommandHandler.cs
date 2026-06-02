@@ -44,7 +44,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
             return new AuthResponse { ErrorType = AuthErrorType.InvalidPassword };
         }
 
-        var accessToken = _jwtTokenGenerator.GenerateAccessToken(user);
+        var subscription = await uow.SubscriptionRepository.GetByUserIdAsync(user.Id);
+
+        var accessToken = _jwtTokenGenerator.GenerateAccessToken(user, subscription);
         var refreshToken = _jwtTokenGenerator.GenerateRefreshToken();
 
         refreshToken.UserId = user.Id;

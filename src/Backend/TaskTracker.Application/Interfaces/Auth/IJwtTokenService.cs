@@ -6,7 +6,7 @@ namespace TaskTracker.Application.Interfaces.Auth;
 
 public interface IJwtTokenService
 {
-    string GenerateAccessToken(User user);
+    string GenerateAccessToken(User user, Subscription? subscription);
     RefreshToken GenerateRefreshToken();
     Task<AuthResponse> RefreshTokenAsync(string accessToken, string refreshToken);
 }

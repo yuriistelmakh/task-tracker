@@ -59,7 +59,7 @@ public class SignupCommandHandler : IRequestHandler<SignupCommand, AuthResponse>
         var id = await uow.UserRepository.AddAsync(user);
         user.Id = id;
 
-        string accessToken = _jwtTokenGenerator.GenerateAccessToken(user);
+        string accessToken = _jwtTokenGenerator.GenerateAccessToken(user, null);
         RefreshToken refreshToken = _jwtTokenGenerator.GenerateRefreshToken();
 
         refreshToken.UserId = user.Id;

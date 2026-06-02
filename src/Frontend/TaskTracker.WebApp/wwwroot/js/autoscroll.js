@@ -39,6 +39,6 @@
         }
     });
 
-    document.addEventListener('dragend', stopScroll);
-    document.addEventListener('drop', stopScroll);
-};
+                document.addEventListener('dragend', stopScroll);
+                document.addEventListener('drop', stopScroll);
+            };

@@ -18,13 +18,15 @@
 
     <MudStack Row=true
               Spacing=0>
-
-        <MudIconButton Icon=@Icons.Material.Filled.SmartToy
-                       Color=@Color.Inherit
-                       Size=@Size.Large
-                       OnClick=@OnAiChatClicked
-                       Title="AI Assistant"
-                       Class="pa-2 mr-2"/>
+        @if (_subscriptionType >= SubscriptionType.TaskTrackerPlus)
+        {
+            <MudIconButton Icon=@Icons.Material.Filled.SmartToy
+                           Color=@Color.Inherit
+                           Size=@Size.Large
+                           OnClick=@OnAiChatClicked
+                           Title="AI Assistant"
+                           Class="pa-2 mr-2" />
+        }
 
         <MudBadge Content=@_notifications.Count
                   Color=@Color.Error
@@ -37,7 +39,7 @@
                            Color=@Color.Inherit
                            Size=@Size.Large
                            OnClick=@OnNotificationsClicked
-                           Class="pa-2 mr-2"/>
+                           Class="pa-2 mr-2" />
         </MudBadge>
 
         <MudPopover Open=@_isNotificationsOpen
@@ -52,7 +54,7 @@
                         <b>Notifications</b>
                     </MudText>
                     <MudDivider Class="my-2" />
-                    
+
                     @if (_notifications.Count == 0)
                     {
                         <MudText Align=@Align.Center>
@@ -99,7 +101,7 @@
             <MudOverlay Visible=true
                         DarkBackground=false
                         AutoClose=true
-                        OnClick=@(() => _isNotificationsOpen = false)/>
+                        OnClick=@(() => _isNotificationsOpen = false) />
         }
     </MudStack>
 
@@ -145,9 +147,12 @@
                         DarkBackground=false
                         AutoClose=true
                         OnClick=@(() => _isProfileOpen = false) />
-                }
-            </MudStack>
-        </MudAppBar>
+        }
+    </MudStack>
+</MudAppBar>
 
-        <AiChatSidebar IsOpen=@_isAiChatOpen
-                       OnClose=@OnAiChatClose />
+@if (_subscriptionType >= SubscriptionType.TaskTrackerPlus)
+{
+    <AiChatSidebar IsOpen=@_isAiChatOpen
+                   OnClose=@OnAiChatClose />
+}

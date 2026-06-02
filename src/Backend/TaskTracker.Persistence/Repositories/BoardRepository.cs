@@ -187,6 +187,19 @@ public class BoardRepository : Repository<Board, int>, IBoardRepository
         return count;
     }
 
+    public async Task<int> GetBoardsCountByUserIdAsync(int userId)
+    {
+        var sql = @"
+            SELECT COUNT(*)
+            FROM Boards b
+            WHERE CreatedBy = @UserId AND IsArchived = 0
+        ";
+
+        var count = await Connection.ExecuteScalarAsync<int>(sql, new { userId }, transaction: Transaction);
+
+        return count;
+    }
+
     public async Task<IEnumerable<Board>> GetReadyForArchivationAsync()
     {
         var sql = @"
@@ -577,5 +590,16 @@ public class BoardRepository : Repository<Board, int>, IBoardRepository
             WHERE b.IsArchived = 1 AND b.CreatedBy = @UserId";
 
         return await Connection.ExecuteScalarAsync<int>(sql, new { UserId = userId }, transaction: Transaction);
+    }
+
+    public async Task<IEnumerable<Board>> GetUsersOwnBoardsAsync(int userId)
+    {
+        var sql = @"
+            SELECT b.*
+            FROM Boards b
+            JOIN BoardMembers bm ON b.Id = bm.BoardId
+            WHERE bm.UserId = @UserId AND bm.Role = 3 AND b.IsArchived = 0
+            ORDER BY b.CreatedAt DESC";
+        return await Connection.QueryAsync<Board>(sql, new { UserId = userId }, transaction: Transaction);
     }
 }

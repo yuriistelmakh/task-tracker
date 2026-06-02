@@ -1,0 +1,78 @@
+@page "/subscription/success"
+@using TaskTracker.WebApp.Components.Layout.Headers
+@using TaskTracker.WebApp.Components.Pages.Auth
+
+<AuthGuard>
+    <MudLayout Style="min-height: 100dvh; display: flex; flex-direction: column;">
+        <Header>
+        </Header>
+
+        <MudMainContent Class="d-flex flex-grow-1">
+            <MudContainer MaxWidth=@MaxWidth.Medium
+                          Class="pa-8 d-flex flex-column flex-grow-1 justify-center align-center">
+                <MudStack Spacing=4
+                          AlignItems=@AlignItems.Center
+                          Class="text-center">
+                    
+                    <div class="success-icon-container">
+                        <MudIcon Icon=@Icons.Material.Filled.CheckCircle
+                                 Color=@Color.Success
+                                 Style="font-size: 8rem;"
+                                 Class="success-icon" />
+                    </div>
+
+                    <MudText Typo=@Typo.h3
+                             Color=@Color.Success>
+                        <b>Payment Successful!</b>
+                    </MudText>
+
+                    <MudText Typo=@Typo.h5
+                             Color=@Color.Default>
+                        Thank you for subscribing to @_planName
+                    </MudText>
+
+                    <MudText Typo=@Typo.body1
+                             Color=@Color.Secondary
+                             Class="mt-2">
+                        Your subscription has been activated successfully.
+                    </MudText>
+
+                    <MudDivider Class="my-4"
+                                Style="width: 100%; max-width: 400px;" />
+
+                    @if (_isRefreshing)
+                    {
+                        <MudStack Spacing=2
+                                  AlignItems=@AlignItems.Center
+                                  Class="mt-4">
+                            <MudProgressCircular Color=@Color.Primary
+                                                 Indeterminate=true
+                                                 Size=@Size.Medium />
+                            <MudText Typo=@Typo.body2
+                                     Color=@Color.Secondary>
+                                Updating your account...
+                            </MudText>
+                        </MudStack>
+                    }
+                    else
+                    {
+                        <MudButton Variant=@Variant.Filled
+                                   Color=@Color.Primary
+                                   Size=@Size.Large
+                                   StartIcon=@Icons.Material.Filled.Home
+                                   OnClick=@GoToHome
+                                   Class="mt-4">
+                            Go to Home
+                        </MudButton>
+                    }
+
+                    <MudText Typo=@Typo.caption
+                             Color=@Color.Secondary
+                             Class="mt-2">
+                        You will be redirected to the home page in @_countdown seconds...
+                    </MudText>
+                </MudStack>
+            </MudContainer>
+        </MudMainContent>
+    </MudLayout>
+</AuthGuard>

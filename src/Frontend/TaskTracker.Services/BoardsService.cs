@@ -65,6 +65,14 @@ public class BoardsService : IBoardsService
             : Result<BoardDetailsDto>.Failure(result.Error.Message);
     }
 
+    public async Task<Result<int>> GetCountAsync(int userId)
+    {
+        var result = await _boardsApi.GetBoardsCountAsync(userId);
+        return result.IsSuccessful
+            ? Result<int>.Success(result.Content)
+            : Result<int>.Failure(result.Error.Message);
+    }
+
     public async Task<Result> UpdateAsync(int id, string? title = null, string? description = null, string? color = null)
     {
         var boardResult = await _boardsApi.GetByIdAsync(id);

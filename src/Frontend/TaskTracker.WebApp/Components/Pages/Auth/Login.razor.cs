@@ -37,6 +37,8 @@ public partial class Login
 
     protected override void OnInitialized()
     {
+        SnackBar.Clear();
+
         if (!string.IsNullOrEmpty(LoginAttempt))
         {
             model.Login = LoginAttempt;

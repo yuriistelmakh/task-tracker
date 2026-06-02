@@ -8,6 +8,7 @@ using TaskTracker.Domain.DTOs.Boards;
 using TaskTracker.Domain.DTOs.Columns;
 using TaskTracker.Domain.DTOs.Tasks;
 using TaskTracker.Domain.DTOs.Users;
+using TaskTracker.Domain.Entities;
 using TaskTracker.Domain.Enums;
 using TaskTracker.Domain.Mapping;
 
@@ -28,6 +29,11 @@ public class GetBoardByIdQueryHandler : IRequestHandler<GetBoardByIdQuery, Board
 
         var board = await uow.BoardRepository.GetDetailsAsync(request.Id);
 
+        if (board is null)
+        {
+            return null;
+        }
+
         var members = await uow.MemberRepository.GetAllAsync(request.Id);
 
         var memberStatistics = new BoardMemberStatisticsDto
@@ -39,8 +45,13 @@ public class GetBoardByIdQueryHandler : IRequestHandler<GetBoardByIdQuery, Board
             VisitorsCount = members.Count(m => m.Role == BoardRole.Visitor)
         };
 
+        var ownerSubscription = await uow.SubscriptionRepository.GetByUserIdAsync(board.CreatedBy);
+        Domain.Enums.SubscriptionType? ownerSubscriptionType = ownerSubscription is not null
+            ? (Domain.Enums.SubscriptionType)ownerSubscription.SubscriptionTypeId
+            : null;
+
         uow.Commit();
 
-        return board?.ToBoardDetailsDto(memberStatistics);
+        return board.ToBoardDetailsDto(memberStatistics, ownerSubscriptionType ?? Domain.Enums.SubscriptionType.Free);
     }
 }
